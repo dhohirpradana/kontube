@@ -39,7 +39,9 @@ object StartupCrash {
         runCatching {
             val sw = StringWriter()
             throwable.printStackTrace(PrintWriter(sw))
-            file(context).writeText(sw.toString())
+            // Append, never overwrite: earlier init-step failures recorded
+            // by BootstrapLog must survive the crash that follows them.
+            file(context).appendText("\n--- uncaught ---\n$sw\n")
         }
     }
 
@@ -52,15 +54,23 @@ object StartupCrash {
         }
     }
 
-    /** Returns the stored trace without clearing it. */
+    /** Returns the stored trace without clearing it, with the LeMusic breadcrumb tail. */
     fun peek(context: Context): String? {
         val f = file(context)
-        if (!f.exists()) return null
-        return runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+        val trace = if (f.exists()) runCatching { f.readText() }.getOrNull() else null
+        val crumbs = runCatching {
+            File(context.filesDir, "lemusic_breadcrumb.txt").readLines().takeLast(40).joinToString("\n")
+        }.getOrDefault("")
+        if (trace.isNullOrBlank()) return null
+        return buildString {
+            if (!trace.isNullOrBlank()) append(trace)
+            if (crumbs.isNotBlank()) append("\n--- lemusic breadcrumb (last 40) ---\n").append(crumbs)
+        }.takeIf { it.isNotBlank() }
     }
 
     fun clear(context: Context) {
         runCatching { file(context).delete() }
+        runCatching { File(context.filesDir, "lemusic_breadcrumb.txt").delete() }
     }
 
     /** Returns the stored trace once, clearing it. */

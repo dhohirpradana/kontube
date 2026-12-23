@@ -1317,9 +1317,14 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
 private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
     val context = LocalContext.current
     var loading by remember { mutableStateOf(!com.opentune.LeMusicBootstrap.started) }
+    var error by remember { mutableStateOf<String?>(null) }
     val openMusic = {
         runCatching {
             context.startActivity(Intent().setClassName(context, "com.opentune.MainActivity"))
+        }.onFailure {
+            // Never silent: a failed activity start leaves a trace and a message.
+            StartupCrash.record(context, it)
+            error = "LeMusic gagal dibuka: ${it.javaClass.simpleName}: ${it.message}"
         }
         Unit
     }
@@ -1329,8 +1334,12 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
                 com.opentune.LeMusicBootstrap.ensureInit(context)
             }
             loading = false
+            val failures = com.opentune.data.BootstrapLog.failures
+            if (failures.isNotEmpty()) {
+                error = "Init LeMusic gagal sebagian:\n" + failures.joinToString("\n") { "- $it" }
+            }
         }
-        openMusic()
+        if (error == null) openMusic()
     }
     Box(
         Modifier.fillMaxSize().padding(contentPadding),
@@ -1346,8 +1355,15 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
+            error?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
             if (!loading) {
-                TextButton(onClick = openMusic) { Text("Buka LeMusic") }
+                TextButton(onClick = openMusic) { Text(if (error == null) "Buka LeMusic" else "Tetap buka LeMusic") }
             }
         }
     }

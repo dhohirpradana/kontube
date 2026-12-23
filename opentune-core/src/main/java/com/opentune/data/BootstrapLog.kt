@@ -14,6 +14,15 @@ import java.io.StringWriter
  * how far startup got.
  */
 object BootstrapLog {
+    /** Init steps that failed in this process, newest last. */
+    val failures = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+    fun breadcrumbTail(context: Context, lines: Int = 40): String =
+        runCatching {
+            File(context.filesDir, "lemusic_breadcrumb.txt")
+                .readLines().takeLast(lines).joinToString("\n")
+        }.getOrDefault("")
+
     fun breadcrumb(context: Context, phase: String) {
         runCatching {
             File(context.filesDir, "lemusic_breadcrumb.txt")
@@ -22,6 +31,7 @@ object BootstrapLog {
     }
 
     fun record(context: Context, phase: String, throwable: Throwable) {
+        failures.add("$phase: ${throwable.javaClass.simpleName}: ${throwable.message}")
         runCatching {
             val sw = StringWriter()
             throwable.printStackTrace(PrintWriter(sw))

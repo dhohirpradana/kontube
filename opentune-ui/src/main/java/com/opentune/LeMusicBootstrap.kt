@@ -39,8 +39,10 @@ object LeMusicBootstrap {
                 ).forEach { work.cancelUniqueWork(it) }
             }
             BootstrapLog.step(app, "bootstrap:initMusic") { OpenTuneApp.initMusic(app) }
-            started = true
-            BootstrapLog.breadcrumb(app, "bootstrap:done")
+            // Only a clean init counts as started. With failures the next
+            // entry retries instead of opening the UI on half-built stores.
+            started = BootstrapLog.failures.isEmpty()
+            BootstrapLog.breadcrumb(app, if (started) "bootstrap:done" else "bootstrap:done-with-failures")
         }
     }
 }

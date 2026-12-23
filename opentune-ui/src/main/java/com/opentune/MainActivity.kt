@@ -143,12 +143,18 @@ class MainActivity : ComponentActivity(), PipHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // LePlay transplant: deferred LeMusic startup, before any UI.
+        // Normally already done on IO from the LeMusic tab; direct entry
+        // runs it here, guarded step by step inside the bootstrap.
         LeMusicBootstrap.ensureInit(this)
-        com.opentune.data.innertube.Innertube.regionOverride = com.opentune.data.UserCountry.quick(this)
-            ?: android.content.res.Resources.getSystem().configuration.locales.takeIf { !it.isEmpty }?.get(0)?.country?.takeIf { it.length == 2 }
-        resources.configuration.locales.takeIf { !it.isEmpty }?.get(0)?.let { java.util.Locale.setDefault(it) }
+        com.opentune.data.BootstrapLog.step(this, "activity:region-locale") {
+            com.opentune.data.innertube.Innertube.regionOverride = com.opentune.data.UserCountry.quick(this)
+                ?: android.content.res.Resources.getSystem().configuration.locales.takeIf { !it.isEmpty }?.get(0)?.country?.takeIf { it.length == 2 }
+            resources.configuration.locales.takeIf { !it.isEmpty }?.get(0)?.let { java.util.Locale.setDefault(it) }
+        }
         enableEdgeToEdge()
-        com.opentune.ui.components.GlassPerformance.init(this)
+        com.opentune.data.BootstrapLog.step(this, "activity:GlassPerformance.init") {
+            com.opentune.ui.components.GlassPerformance.init(this)
+        }
         // The small window's buttons: a receiver no other app can send to.
         androidx.core.content.ContextCompat.registerReceiver(
             this, pipControls, android.content.IntentFilter(PictureInPicture.ACTION),
@@ -156,10 +162,12 @@ class MainActivity : ComponentActivity(), PipHost {
         )
         PictureInPicture.setAllowed(false) // LePlay transplant: music PiP off
         PictureInPicture.setActive(isInPictureInPictureMode)
-        watchPictureInPicture()
+        com.opentune.data.BootstrapLog.step(this, "activity:watchPictureInPicture") { watchPictureInPicture() }
         // Opened afresh, not turned or restored: counts toward the tips that wait for a later launch.
-        if (savedInstanceState == null) com.opentune.data.tips.Tips.opened()
-        if (savedInstanceState == null) receive(intent)
+        com.opentune.data.BootstrapLog.step(this, "activity:tips-receive") {
+            if (savedInstanceState == null) com.opentune.data.tips.Tips.opened()
+            if (savedInstanceState == null) receive(intent)
+        }
         // An older Android or a phone short of memory: Lite mode, once, before the first frame.
         if (!AppSettings.ui.value.liteChecked) {
             val memory = getSystemService(android.app.ActivityManager::class.java)
@@ -227,6 +235,51 @@ class MainActivity : ComponentActivity(), PipHost {
                 }
             }
         }
+        showRecordedCrashIfAny()
+    }
+
+    /**
+     * LePlay transplant diagnostic: a recorded crash or failed init step
+     * is shown here in the music activity itself, with the breadcrumb
+     * tail, instead of waiting for the next Home launch.
+     */
+    private fun showRecordedCrashIfAny() {
+        val crashFile = java.io.File(filesDir, "startup_crash.txt")
+        val trace = if (crashFile.exists()) runCatching { crashFile.readText() }.getOrNull() else null
+        val failures = com.opentune.data.BootstrapLog.failures
+        if (trace.isNullOrBlank() && failures.isEmpty()) return
+        val text = buildString {
+            if (failures.isNotEmpty()) {
+                append("LeMusic init failures:\n")
+                failures.forEach { append("- ").append(it).append('\n') }
+                append('\n')
+            }
+            if (!trace.isNullOrBlank()) append(trace).append('\n')
+            val crumbs = com.opentune.data.BootstrapLog.breadcrumbTail(this@MainActivity)
+            if (crumbs.isNotBlank()) append("\n--- lemusic breadcrumb (last 40) ---\n").append(crumbs)
+        }
+        val traceView = android.widget.TextView(this).apply {
+            this.text = text
+            setPadding(48, 24, 48, 24)
+            textSize = 11f
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(traceView) }
+        fun clearRecorded() {
+            runCatching { crashFile.delete() }
+            runCatching { java.io.File(filesDir, "lemusic_breadcrumb.txt").delete() }
+            failures.clear()
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("LeMusic crash")
+            .setView(scroll)
+            .setPositiveButton("Copy") { _, _ ->
+                val cm = getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("LeMusic crash", text))
+                clearRecorded()
+            }
+            .setNegativeButton("Close") { _, _ -> clearRecorded() }
+            .setCancelable(false)
+            .show()
     }
 
     /**
