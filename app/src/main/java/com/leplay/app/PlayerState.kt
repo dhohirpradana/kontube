@@ -357,6 +357,10 @@ class PlayerState(private val scope: CoroutineScope) {
      *  and a metadata failure must not error over a playing video. */
     private var playbackBegunFor: String? = null
 
+    /** Video opened by the user whose stream is still loading; the player
+     *  holds the previous one until then. */
+    private var awaitingStart: String? = null
+
     private var pendingStart: VideoItem? = null
 
     /** Exact position captured by retry() (0.1.1, note 43). Consumed by
@@ -641,6 +645,7 @@ class PlayerState(private val scope: CoroutineScope) {
         historyNavInProgress = false
         currentShownAsMusic = isMusicMode
         playbackBegunFor = null
+        awaitingStart = item.id.takeIf { startPlayback }
         current = item
         portraitTall = false
         // A video opened from a link starts as a bare id; its title, channel
@@ -800,7 +805,10 @@ class PlayerState(private val scope: CoroutineScope) {
                     }
                 }
                 .onFailure {
+                    // Cancelled because another video was opened: not an error.
+                    if (!isActive || current?.id != item.id) return@launch
                     Log.w(TAG, "details failed for ${item.id}", it)
+                    awaitingStart = null
                     // When playback already began from the resolve alone, a
                     // metadata failure must not replace a playing video with
                     // an error panel (note 53 item 1).
@@ -846,6 +854,7 @@ class PlayerState(private val scope: CoroutineScope) {
     }
 
     private fun startPlayback(item: VideoItem) {
+        awaitingStart = null
         val player = controller ?: run { pendingStart = item; return }
 
         val retryAt = pendingRetryPositionMs
@@ -1179,6 +1188,9 @@ class PlayerState(private val scope: CoroutineScope) {
         if (swapping || media.mediaId.isBlank()) return
 
         if (player.currentMediaItemIndex > 0) player.removeMediaItems(0, player.currentMediaItemIndex)
+        // The previous video recovering from an error must not take the
+        // screen back from the one being opened.
+        if (awaitingStart != null && media.mediaId != awaitingStart) return
         if (media.mediaId != current?.id) show(itemFor(media), startPlayback = false)
     }
 
@@ -1764,6 +1776,8 @@ class PlayerState(private val scope: CoroutineScope) {
         }
 
         override fun onPlayerError(e: PlaybackException) {
+            // The previous video failing while a new one loads.
+            if (awaitingStart != null && controller?.currentMediaItem?.mediaId != awaitingStart) return
             val status = (e.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
             Log.w(TAG, "playback error ${e.errorCodeName}${status?.let { " (HTTP $it)" } ?: ""} for ${current?.id}", e)
 

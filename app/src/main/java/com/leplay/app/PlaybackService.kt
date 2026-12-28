@@ -134,8 +134,6 @@ class PlaybackService : MediaSessionService() {
         player.addListener(StreamRecoverer(player, sources, resolver))
         resumeSaver = ResumeSaver(player).also(player::addListener)
         watchTime = WatchTimeReporter(player).also(player::addListener)
-        // The music section runs its own session in this process, and Media3
-        // crashes when two live sessions share an id (the default is empty).
         session = MediaSession.Builder(this, notificationPlayer(player))
             .setId("kontube-video")
             .setSessionActivity(openApp)
@@ -158,6 +156,8 @@ class PlaybackService : MediaSessionService() {
                 super.getAvailableCommands().buildUpon()
                     .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                     .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_NEXT)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
                     .build()
 
             override fun seekToNextMediaItem() {
@@ -169,6 +169,11 @@ class PlaybackService : MediaSessionService() {
                 val hook = PlayerNotificationHooks.onPrevious
                 if (hook != null) hook() else super.seekToPreviousMediaItem()
             }
+
+            // Headset and keyboard media keys arrive as these two.
+            override fun seekToNext() = seekToNextMediaItem()
+
+            override fun seekToPrevious() = seekToPreviousMediaItem()
         }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

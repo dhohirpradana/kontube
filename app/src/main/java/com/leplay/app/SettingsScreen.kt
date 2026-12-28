@@ -873,6 +873,7 @@ private fun VersionHistoryContent() {
     // measured inside the scrolling dialog. A static list cannot crash.
     // Versions below 1.0.0 are the history of the app this one is based on.
     val entries = listOf(
+        Triple("1.1.0", "28 Dec 2026", "A much smaller app: the separate KonMusic section is replaced by the lightweight Music tab, with songs, playlists, radio, queue and synced lyrics."),
         Triple("1.0.2", "28 Dec 2026", "The verified badge follows the channel's own mark in every language and is no longer taken from other channels on the same page."),
         Triple("1.0.1", "28 Dec 2026", "Comment counts are now exact: they were a thousand times too high on videos with fewer than 1,000 comments and missing above a million. Subscriber counts no longer come from another channel shown on the same page."),
         Triple("1.0.0", "28 Dec 2026", "First KonTube release, based on LePlay 0.1.8-test8. New: join a channel's membership from its page or a video, a tab for members-only videos, playback of members-only videos with your own account, and correct subscriber counts in English. New name and logo."),

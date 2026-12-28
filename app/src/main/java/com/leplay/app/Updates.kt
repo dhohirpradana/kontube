@@ -156,6 +156,7 @@ suspend fun fetchReleaseHistory(): List<ReleaseEntry> = withContext(Dispatchers.
  * newer than the latest published release). Keep this in sync with the build.
  */
 internal val RELEASE_NOTES = """
+    • KonTube 1.1.0: a much smaller app with the lightweight Music tab.
     • KonTube 1.0.2: the verified badge now shows for the right channels.
     • KonTube 1.0.1: exact comment counts and correct subscriber counts.
     • KonTube 1.0.0: channel memberships, members-only videos, and correct subscriber counts in English.

@@ -310,7 +310,7 @@ class MainActivity : ComponentActivity() {
 
 enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     Home("Home", Icons.Outlined.Home, Icons.Rounded.Home),
-    Music("KonMusic", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
+    Music("Music", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
     Shorts("Shorts", Icons.Outlined.PlayCircle, Icons.Rounded.PlayCircle),
     Library("Library", Icons.Outlined.VideoLibrary, Icons.Rounded.VideoLibrary),
     Downloads("Saved", Icons.Outlined.Download, Icons.Rounded.Download);
@@ -318,7 +318,7 @@ enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon
     val label: String
         get() = when (this) {
             Home -> I18n.t("tab_home", defaultLabel)
-            Music -> "KonMusic"
+            Music -> I18n.t("tab_music", defaultLabel)
             Shorts -> I18n.t("tab_shorts", defaultLabel)
             Library -> I18n.t("tab_library", defaultLabel)
             Downloads -> I18n.t("tab_downloads", defaultLabel)
@@ -731,10 +731,21 @@ fun LePlayTubeApp() {
                     onSignIn = { signingIn = true }, onAccount = { openSettings = true },
                     scrollToTop = scrollToTop[Tab.Home] ?: 0,
                 )
-                // 0.1.8-test1: the Music section is OpenTune now. Its whole
-                // UI lives in :opentune-ui and opens as its own activity;
-                // LePlay's old MusicScreen stays in the tree, unrouted.
-                Tab.Music -> OpenTuneMusicTab(contentPadding)
+                Tab.Music -> MusicScreen(
+                    lib, contentPadding, musicFeed, onOpen = player::openMusic, onSearch = { openSearch = true },
+                    onAccount = { openSettings = true },
+                    onPlayNext = player::playNextMusic,
+                    onStartRadio = player::startRadio,
+                    onStartPlaylistRadio = player::startPlaylistRadio,
+                    onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
+                    onOpenLooseQueue = { items, index ->
+                        player.openMusicQueue(items, index, source = MusicQueueSource.LooseList)
+                    },
+                    onOpenBoundQueue = { items, index ->
+                        player.openMusicQueue(items, index, source = MusicQueueSource.BoundList)
+                    },
+                    scrollToTop = scrollToTop[Tab.Music] ?: 0,
+                )
                 Tab.Shorts -> ShortsScreen(
                     onBack = { tab = Tab.Home },
                     onSignIn = { signingIn = true },
@@ -1371,63 +1382,4 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
         return YouTubeLinkTarget("", false, playlistId = playlistId, isMusic = isMusic)
     }
     return null
-}
-
-// LeMusic tab: doorway to the NepTune engine (module :opentune-ui),
-// running as its own activity. First open initializes LeMusic off the
-// main thread behind a loading state; later opens go straight in.
-@Composable
-private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
-    val context = LocalContext.current
-    var loading by remember { mutableStateOf(!com.opentune.LeMusicBootstrap.started) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val openMusic = {
-        runCatching {
-            context.startActivity(Intent().setClassName(context, "com.opentune.MainActivity"))
-        }.onFailure {
-            // Never silent: a failed activity start leaves a trace and a message.
-            StartupCrash.record(context, it)
-            error = "KonMusic gagal dibuka: ${it.javaClass.simpleName}: ${it.message}"
-        }
-        Unit
-    }
-    LaunchedEffect(Unit) {
-        if (!com.opentune.LeMusicBootstrap.started) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.opentune.LeMusicBootstrap.ensureInit(context)
-            }
-            loading = false
-            val failures = com.opentune.data.BootstrapLog.failures
-            if (failures.isNotEmpty()) {
-                error = "Init KonMusic gagal sebagian:\n" + failures.joinToString("\n") { "- $it" }
-            }
-        }
-        if (error == null) openMusic()
-    }
-    Box(
-        Modifier.fillMaxSize().padding(contentPadding),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                Icons.Rounded.MusicNote, contentDescription = null,
-                Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                if (loading) "Memuat KonMusic..." else "KonMusic",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-            )
-            error?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                )
-            }
-            if (!loading) {
-                TextButton(onClick = openMusic) { Text(if (error == null) "Buka KonMusic" else "Tetap buka KonMusic") }
-            }
-        }
-    }
 }

@@ -46,7 +46,7 @@
 
 [**Download Latest APK**](https://github.com/dhohirpradana/kontube/releases/latest)
 
-> Android 7.0+ · 64-bit ARM (arm64-v8a) phones, tablets, and Android TV.
+> Android 7.0+ phones, tablets, and Android TV. The app is about 4.6 MB.
 
 ---
 
@@ -73,7 +73,6 @@ To sign with your own key, create `keystore.properties` in the project root (it 
 ## Credits
 
 - [LePlay](https://github.com/cnyel9/leplay) by Levi Setiadi, the app KonTube is based on
-- [OpenTune](https://github.com/justshivv/Opentune), the base of the music section
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), [SponsorBlock](https://sponsor.ajay.app) and the projects in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ---

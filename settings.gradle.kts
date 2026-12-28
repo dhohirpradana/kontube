@@ -20,5 +20,4 @@ dependencyResolutionManagement {
 rootProject.name = "KonTube"
 include(":app")
 include(":backdrop")
-include(":opentune-core")
-include(":opentune-ui")
+

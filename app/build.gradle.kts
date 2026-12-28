@@ -19,10 +19,8 @@ android {
         applicationId = "com.dhohirpradana.kontube"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
-        // LeMusic test builds ship arm64 only (size decision).
-        ndk { abiFilters += listOf("arm64-v8a") }
+        versionCode = 4
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -52,8 +50,7 @@ android {
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null } ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-                "../opentune-ui/proguard-rules.pro"
+                "proguard-rules.pro"
             )
         }
     }
@@ -135,7 +132,6 @@ dependencies {
 
 
     implementation(project(":backdrop"))
-    implementation(project(":opentune-ui"))
     implementation("io.github.kyant0:shapes:1.0.0")
 
     implementation("androidx.media3:media3-exoplayer:$media3")
@@ -146,8 +142,7 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui-compose:$media3")
 
-    // NewPipeExtractor now arrives via :opentune-core (its stripped v0.26.3
-    // jar plus OpenTune's patched Utils); a second copy would not dex.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.guava:guava:33.3.1-android")

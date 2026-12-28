@@ -9,16 +9,7 @@ import com.leplay.app.potoken.PoTokenGenerator
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 
-// 0.1.8-test5: NepTune v1.2.0 transplanted as LeMusic. LePlay Home
-// starts exactly like 0.1.7; LeMusic startup is deferred to first use
-// (LeMusicBootstrap) after test1-test4 force closed before any UI with
-// the music chain inside Application.onCreate.
-class LePlayApplication : Application(), ImageLoaderFactory, androidx.work.Configuration.Provider {
-
-    // LeMusic: WorkManager builds lazily on first getInstance (tab,
-    // service, worker, reboot job), never in the provider phase.
-    override val workManagerConfiguration: androidx.work.Configuration
-        get() = androidx.work.Configuration.Builder().build()
+class LePlayApplication : Application(), ImageLoaderFactory {
 
     companion object {
         lateinit var appContext: Context
@@ -29,14 +20,6 @@ class LePlayApplication : Application(), ImageLoaderFactory, androidx.work.Confi
         super.onCreate()
         StartupCrash.installHandler(this)
         StartupCrash.breadcrumb(this, "app:onCreate")
-        // LeMusic artwork loader (Coil 3), registered explicitly since
-        // this Application is not NepTune's. Registration only; the
-        // loader itself builds on first artwork request.
-        runCatching {
-            coil3.SingletonImageLoader.setSafe { context ->
-                com.opentune.OpenTuneApp.buildImageLoader(context)
-            }
-        }.exceptionOrNull()?.let { StartupCrash.record(this, it) }
         runCatching { initLePlay() }
             .exceptionOrNull()?.let { StartupCrash.record(this, it) }
     }
