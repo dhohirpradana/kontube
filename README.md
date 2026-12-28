@@ -23,13 +23,6 @@
 > **KonTube is a modified version of [LePlay](https://github.com/cnyel9/leplay) by Levi Setiadi ([@cnyel9](https://github.com/cnyel9)).**
 > Modified by [@dhohirpradana](https://github.com/dhohirpradana) since 28 December 2026, starting from LePlay 0.1.8-test8. KonTube is not affiliated with or endorsed by the LePlay author.
 
-## What's different from LePlay
-
-- Join a channel's membership from its page or a video, with a tab for members-only videos
-- Members-only videos play with your own signed-in membership
-- Correct subscriber counts in English
-- New name, logo, application id and signing key; donation pages removed
-
 ---
 
 ## Features
