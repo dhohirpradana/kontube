@@ -617,6 +617,15 @@ class PlayerState(private val scope: CoroutineScope) {
 
     private var openedAt = 0L
 
+    private fun recordWatched(item: VideoItem) {
+        if (isMusicMode) {
+            RecentMusic.record(item)
+            WatchHistory.record(item, WatchHistory.KIND_MUSIC)
+        } else {
+            WatchHistory.record(item, WatchHistory.KIND_VIDEO)
+        }
+    }
+
     private fun show(item: VideoItem, startPlayback: Boolean) {
         endHoldSpeed()
         openedAt = android.os.SystemClock.elapsedRealtime()
@@ -634,12 +643,10 @@ class PlayerState(private val scope: CoroutineScope) {
         playbackBegunFor = null
         current = item
         portraitTall = false
-        if (isMusicMode) {
-            RecentMusic.record(item)
-            WatchHistory.record(item, WatchHistory.KIND_MUSIC)
-        } else {
-            WatchHistory.record(item, WatchHistory.KIND_VIDEO)
-        }
+        // A video opened from a link starts as a bare id; its title, channel
+        // and views only arrive with the details document.
+        val fromLink = item.title.isBlank()
+        if (!fromLink) recordWatched(item)
         details = null
         displayRelated = emptyList()
         relatedContinuation = null
@@ -701,7 +708,9 @@ class PlayerState(private val scope: CoroutineScope) {
                     .onFailure { Log.w(TAG, "account state for ${item.id}", it) }
             }
         }
-        if (startPlayback) {
+        // A bare link waits for the details, so the playback notification
+        // gets its title and artist too.
+        if (startPlayback && !fromLink) {
             // Note 53 item 1: start playback as soon as the stream resolve
             // lands; the details document (title, related, comments) keeps
             // loading in parallel and publishes when ready. The resolve is
@@ -723,6 +732,11 @@ class PlayerState(private val scope: CoroutineScope) {
                 .onSuccess { d ->
                     Log.i("LePlayTime", "details +${android.os.SystemClock.elapsedRealtime() - openedAt}ms")
                     details = d
+                    val shown = if (fromLink) d.item else item
+                    if (fromLink && current?.id == item.id) {
+                        current = shown
+                        recordWatched(shown)
+                    }
                     // NewPipe's uploader subscriber count can arrive
                     // truncated to its abbreviated figure (12 instead of
                     // 12 jt); the channel header parse carries the full
@@ -740,11 +754,11 @@ class PlayerState(private val scope: CoroutineScope) {
                             )
                         }
                     }
-                    val collapsedRelated = diversifyRelated(d.related, item)
-                    displayRelated = interleaveFeed(collapsedRelated, item)
+                    val collapsedRelated = diversifyRelated(d.related, shown)
+                    displayRelated = interleaveFeed(collapsedRelated, shown)
                     // Seed the cross-page dedupe with page 1 so later
                     // pages filter against everything already shown.
-                    relatedKeptTokens.add(titleTokens(item.title))
+                    relatedKeptTokens.add(titleTokens(shown.title))
                     collapsedRelated.forEach { entry ->
                         relatedKeptTokens.add(titleTokens(entry.title))
                         val channelKey = entry.channel.lowercase()

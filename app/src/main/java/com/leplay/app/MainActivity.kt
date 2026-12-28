@@ -1,5 +1,7 @@
 package com.leplay.app
 
+import kotlinx.coroutines.delay
+import androidx.lifecycle.lifecycleScope
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -132,9 +134,19 @@ class MainActivity : ComponentActivity() {
     internal var shortsPlayerHolder: androidx.media3.exoplayer.ExoPlayer? = null
     internal var pipController: PipController? = null
     internal var intentHandler: ((Intent) -> Unit)? = null
+    private var linkOpened = false
+    private var linkJob: kotlinx.coroutines.Job? = null
+
+    private companion object {
+        const val KEY_LINK_OPENED = "link_opened"
+        const val LINK_SETTLE_MS = 2_000L
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Restored after opening its link, or reopened from Recents.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState?.getBoolean(KEY_LINK_OPENED) == true || fromRecents) consumeIntent()
         enableEdgeToEdge()
         setHighestRefreshRate()
         enableHdrOutput()
@@ -219,7 +231,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        linkOpened = false
         intentHandler?.invoke(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_LINK_OPENED, linkOpened)
+    }
+
+    /** Call when a link was opened. It is dropped a moment later rather than
+     *  at once: on a cold start Android may recreate the activity right away,
+     *  and the new instance then still has to open it. */
+    internal fun onLinkOpened() {
+        linkJob?.cancel()
+        linkJob = lifecycleScope.launch {
+            delay(LINK_SETTLE_MS)
+            consumeIntent()
+        }
+    }
+
+    /** Drops a handled link, so recreating the activity (language, theme,
+     *  rotation) does not open the same video again. */
+    private fun consumeIntent() {
+        linkOpened = true
+        setIntent(Intent(Intent.ACTION_MAIN).setClass(this, javaClass))
     }
 
     private fun setHighestRefreshRate() {
@@ -452,6 +488,7 @@ fun LePlayTubeApp() {
 
     fun handleIntent(inIntent: Intent?) {
         val target = parseIncomingIntent(inIntent) ?: return
+        mainActivity?.onLinkOpened()
         if (target.videoId.isBlank()) {
             // Playlist-only link: open the playlist screen.
             target.playlistId?.let { pid ->
