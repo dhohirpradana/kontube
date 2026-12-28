@@ -749,7 +749,7 @@ class PlayerState(private val scope: CoroutineScope) {
                             val cur = details ?: return@launch
                             if (cur.item.id != d.item.id) return@launch
                             details = cur.copy(
-                                subscribers = if (meta.subscribers > cur.subscribers) meta.subscribers else cur.subscribers,
+                                subscribers = if (meta.subscribers > 0) meta.subscribers else cur.subscribers,
                                 verified = cur.verified || meta.verified,
                             )
                         }

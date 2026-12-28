@@ -597,6 +597,10 @@ fun formatCount(n: Long): String {
 }
 
 
+/** The exact number with the app language's grouping: 5.288 or 5,288. */
+fun formatFullCount(n: Long): String =
+    java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag(LanguageSettings.effectiveLanguageCode())).format(n)
+
 fun formatStatCount(n: Long): String {
     if (LanguageSettings.effectiveLanguageCode() == "id") {
         return when {

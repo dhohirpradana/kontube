@@ -58,7 +58,7 @@ object CommentFeed {
                 val item = items.optJSONObject(i) ?: continue
                 when {
                     item.has("commentsHeaderRenderer") -> item.getJSONObject("commentsHeaderRenderer").text("countText")
-                        ?.let { InnerTube.parseViews(it) }?.takeIf { it >= 0 }?.let { total = it.toInt() }
+                        ?.let(::parseTotal)?.let { total = it }
                     item.has("commentThreadRenderer") -> {
                         val thread = item.getJSONObject("commentThreadRenderer")
                         val repliesToken = thread.optJSONObject("replies")?.collectStrings("token")?.firstOrNull()
@@ -76,6 +76,12 @@ object CommentFeed {
         return CommentsPage(unique, total, disabled = false, next = next)
     }
 
+
+    /** The header states the full number in every language, only grouped
+     *  differently ("10.643.496 Komentar", "1,06,43,496 …"), so its digits
+     *  are the count. The abbreviated-number parsing does not fit here: it
+     *  took the k of "312 komentar" for thousands. */
+    internal fun parseTotal(text: String): Int? = text.filter(Char::isDigit).toIntOrNull()
 
     private fun JSONObject.viewModel(): JSONObject? {
         var found: JSONObject? = null

@@ -121,6 +121,21 @@ class InnerTubeParseTest {
         assertEquals(false, meta?.verified)
     }
 
+    /** Trimmed from a real page: the body, with a featured channel, comes before the header. */
+    @Test fun channelHeaderIgnoresFeaturedChannels() {
+        val meta = InnerTube.parseChannelHeader(
+            JSONObject(
+                """{"contents":{"gridChannelRenderer":{"subscriberCountText":{"simpleText":"87,5 rb subscriber"},
+                    "videoCountText":{"simpleText":"12 video"}}},
+                   "header":{"metadataRows":[
+                    {"metadataParts":[{"text":{"content":"@BlenderOfficial"}}]},
+                    {"metadataParts":[{"text":{"content":"1,26\u00a0jt subscriber"}},{"text":{"content":"1,5\u00a0rb video"}}]}]}}""",
+            ),
+        )
+        assertEquals(1_260_000L, meta?.subscribers)
+        assertEquals(1_500L, meta?.videoCount)
+    }
+
     @Test fun channelVerifiedFromHeaderBadge() {
         val header = org.json.JSONObject(
             """{"pageHeaderRenderer":{"content":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{}}}}},

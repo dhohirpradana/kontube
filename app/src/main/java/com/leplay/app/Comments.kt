@@ -309,7 +309,7 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
             )
             if (!live && !replay && state.total > 0) {
                 Spacer(Modifier.width(6.dp))
-                Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                Text(formatFullCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Medium, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -467,7 +467,7 @@ fun CommentsPanel(
                     Text(I18n.t("comments", "Comments"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
                     if (state.total > 0) {
                         Spacer(Modifier.width(8.dp))
-                        Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(formatFullCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).pressable { close() }, contentAlignment = Alignment.Center) {

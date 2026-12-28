@@ -873,6 +873,7 @@ private fun VersionHistoryContent() {
     // measured inside the scrolling dialog. A static list cannot crash.
     // Versions below 1.0.0 are the history of the app this one is based on.
     val entries = listOf(
+        Triple("1.0.1", "28 Dec 2026", "Comment counts are now exact: they were a thousand times too high on videos with fewer than 1,000 comments and missing above a million. Subscriber counts no longer come from another channel shown on the same page."),
         Triple("1.0.0", "28 Dec 2026", "First KonTube release, based on LePlay 0.1.8-test8. New: join a channel's membership from its page or a video, a tab for members-only videos, playback of members-only videos with your own account, and correct subscriber counts in English. New name and logo."),
         Triple("0.1.7", "29 Nov 2026", "A lighter, smoother glass look throughout the app: scrolling feels easier, the download dialogs are real glass now, and switches and the speed slider got a new glass design that responds to your touch."),
         Triple("0.1.6", "16 Nov 2026", "The \"YouTube refused the stream\" error now heals itself: recovery re-extracts the stream up to three times before giving up, cached streams follow the real expiry of their URLs instead of living for hours, and if the error still appears the app presses Retry on its own up to three times and resumes where playback stopped, so the message usually disappears without a tap."),

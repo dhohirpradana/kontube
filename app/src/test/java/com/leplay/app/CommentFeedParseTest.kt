@@ -3,6 +3,7 @@ package com.leplay.app
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +31,18 @@ class CommentFeedParseTest {
         val parsed = CommentFeed.parsePage(page)
         assertEquals(7983, parsed.total)
         assertNotNull(parsed.next)
+    }
+
+    @Test fun totalInEveryLanguage() {
+        assertEquals(312, CommentFeed.parseTotal("312 Komentar"))
+        assertEquals(5288, CommentFeed.parseTotal("5.288 Komentar"))
+        assertEquals(10_643_496, CommentFeed.parseTotal("10.643.496 Komentar"))
+        assertEquals(10_643_496, CommentFeed.parseTotal("10,643,496 Comments"))
+        assertEquals(10_643_496, CommentFeed.parseTotal("1,06,43,496 टिप्पणियां"))
+        assertEquals(10_643_496, CommentFeed.parseTotal("10\u202f643\u202f496\u00a0commentaires"))
+        assertEquals(5288, CommentFeed.parseTotal("댓글 5,288개"))
+        assertEquals(0, CommentFeed.parseTotal("0 Komentar"))
+        assertNull(CommentFeed.parseTotal("Komentar"))
     }
 
     @Test fun feedTitleIsTheName() {

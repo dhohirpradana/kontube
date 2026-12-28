@@ -2873,7 +2873,10 @@ object InnerTube {
                 noteLine(arr.optJSONObject(i)?.optJSONObject("text")?.optString("content"))
             }
         }
-        root.walk { _, obj ->
+        // The page body also lists other channels (featured, collaborators)
+        // with their own counts, and comes first: only read the header.
+        val own = root.optJSONObject("header") ?: root
+        own.walk { _, obj ->
             noteLine(obj.text("subscriberCountText"))
             noteLine(obj.text("videoCountText"))
             noteLine(obj.optJSONObject("text")?.optString("content"))
@@ -2891,7 +2894,7 @@ object InnerTube {
             }
         }
         if (subsText == null || videosText == null) {
-            for (line in root.collectStrings("content") + root.collectStrings("simpleText")) {
+            for (line in own.collectStrings("content") + own.collectStrings("simpleText")) {
                 noteLine(line)
             }
         }
@@ -2937,7 +2940,7 @@ object InnerTube {
         style == "BADGE_STYLE_TYPE_VERIFIED" || style == "BADGE_STYLE_TYPE_VERIFIED_ARTIST"
 
     private val VERIFIED_CHANNEL_LABEL = Regex("verified|official artist", RegexOption.IGNORE_CASE)
-    private val VIDEO_COUNT_IN_LINE = Regex("""[\d,.]+[kmb]?\s+videos\b""", RegexOption.IGNORE_CASE)
+    private val VIDEO_COUNT_IN_LINE = Regex("""[\d,.]+(?:[kmb]|[\s\u00a0]?(?:rb|jt))?[\s\u00a0]+videos?\b""", RegexOption.IGNORE_CASE)
 }
 
 
