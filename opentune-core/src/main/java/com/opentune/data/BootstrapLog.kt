@@ -36,7 +36,7 @@ object BootstrapLog {
             val sw = StringWriter()
             throwable.printStackTrace(PrintWriter(sw))
             File(context.filesDir, "startup_crash.txt")
-                .appendText("LeMusic init step failed: $phase\n$sw\n")
+                .appendText("KonMusic init step failed: $phase\n$sw\n")
         }
         breadcrumb(context, "FAILED $phase: ${throwable.javaClass.simpleName}: ${throwable.message}")
     }

@@ -111,7 +111,7 @@ fun LinkDeviceScreen(
                 if (!com.opentune.ui.account.PairingLinks.receive(view)) com.opentune.ui.Links.receive(view)
             com.opentune.data.remote.ScannedCode.NOT_NEPTUNE ->
                 if (com.opentune.ui.Links.parse(text) != null) com.opentune.ui.Links.receive(view)
-                else Pills.error("That isn't a LeMusic code. On the TV, open Settings, then Account, and choose Sign in to show one.", context)
+                else Pills.error("That isn't a KonMusic code. On the TV, open Settings, then Account, and choose Sign in to show one.", context)
         }
     }
     val signedIn by AccountStore.signedIn.collectAsState()
@@ -135,7 +135,7 @@ fun LinkDeviceScreen(
         item { PageHeader("Link a device", onBack = onBack) }
         item {
             Text(
-                "Sign in your TV, open LeMusic on a computer, play on a speaker or listen with a friend.",
+                "Sign in your TV, open KonMusic on a computer, play on a speaker or listen with a friend.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
@@ -164,7 +164,7 @@ fun LinkDeviceScreen(
                         LinkTarget.TV -> TvSteps(signedIn, onSignIn, ::camera, ::open, ::share, onRemote)
                         LinkTarget.COMPUTER -> {
                         DeviceCard(
-                            "LeMusic for computer",
+                            "KonMusic for computer",
                             "Sign the computer app in with this phone's YouTube Music account. On the computer, open Settings, then Accounts & integrations, and choose Sign in with your phone.",
                             compact = true,
                         ) {
@@ -205,7 +205,7 @@ fun LinkDeviceScreen(
                             "Send what's playing to a Chromecast, a Google speaker or a TV that plays over the network.",
                         ) {
                             Step(1, "Join the same Wi-Fi", "The speaker or TV and this phone need to be on the same network.")
-                            Step(2, "Pick it from the list", "LeMusic looks for devices nearby. The phone stays the remote.", last = true) {
+                            Step(2, "Pick it from the list", "KonMusic looks for devices nearby. The phone stays the remote.", last = true) {
                                 Buttons({ SheetButton("Find devices", onClick = { casting = true }, icon = ImageVector.vectorResource(AppIcons.Cast), tone = SheetTone.Primary) })
                             }
                         }
@@ -214,7 +214,7 @@ fun LinkDeviceScreen(
                             "Listen to the same song at the same moment on two phones, wherever each of you is, and chat or talk as it plays.",
                         ) {
                             Step(1, "Start a room", "You get a code and a link to send.")
-                            Step(2, "Your friend joins", "They open the link, or type the code in LeMusic.", last = true) {
+                            Step(2, "Your friend joins", "They open the link, or type the code in KonMusic.", last = true) {
                                 Buttons({ SheetButton("Listen together", onClick = onTogether, icon = ImageVector.vectorResource(AppIcons.Groups), tone = SheetTone.Primary) })
                             }
                         }
@@ -225,7 +225,7 @@ fun LinkDeviceScreen(
                             Step(1, "Build the watch app", "It isn't in the releases yet. It's the wear folder in the source code.") {
                                 Buttons({ SheetButton("Source code", onClick = { open(SOURCE) }, icon = ImageVector.vectorResource(AppIcons.Code)) })
                             }
-                            Step(2, "Show its code", "On the watch, open LeMusic and choose Pair with phone.")
+                            Step(2, "Show its code", "On the watch, open KonMusic and choose Pair with phone.")
                             Step(3, "Scan it here", "The watch joins your devices: it sees and controls what plays on this phone and your computer. You can sign it in to YouTube Music too.", last = true) {
                                 Buttons(
                                     { SheetButton("Scan the watch", onClick = ::camera, icon = ImageVector.vectorResource(AppIcons.QrCodeScanner), tone = SheetTone.Primary) },
@@ -251,18 +251,18 @@ private fun TvSteps(
     share: (String) -> Unit,
     onRemote: () -> Unit,
 ) {
-    DeviceCard("Remote control", "Use this phone as a trackpad and remote for LeMusic on the TV: a cursor you steer with a finger, or a pad of buttons.", compact = true) {
+    DeviceCard("Remote control", "Use this phone as a trackpad and remote for KonMusic on the TV: a cursor you steer with a finger, or a pad of buttons.", compact = true) {
         Buttons({ SheetButton("Control the TV", onClick = onRemote, icon = ImageVector.vectorResource(AppIcons.Tv), tone = SheetTone.Primary) })
     }
     DeviceCard("Android TV", "Sign the TV in with this phone's YouTube Music account. No typing with the remote.") {
-        Step(1, "Install LeMusic for TV", "A separate app made for the remote. Get LeMusic-TV from the latest release.") {
+        Step(1, "Install KonMusic for TV", "A separate app made for the remote. Get KonMusic-TV from the latest release.") {
             Buttons(
                 { SheetButton("Get the app", onClick = { open(RELEASES) }, icon = ImageVector.vectorResource(AppIcons.Download)) },
                 { SheetButton("Share", onClick = { share(RELEASES) }, icon = ImageVector.vectorResource(AppIcons.Share)) },
             )
         }
         Step(2, "Show the code on the TV", "On the TV, open Settings, then Account, and choose Sign in.")
-        Step(3, "Scan it with this phone", "Scan it right here in LeMusic, or with the phone's own camera app, then approve on this phone.", last = true) {
+        Step(3, "Scan it with this phone", "Scan it right here in KonMusic, or with the phone's own camera app, then approve on this phone.", last = true) {
             if (signedIn) {
                 Buttons({ SheetButton("Open the camera", onClick = camera, icon = ImageVector.vectorResource(AppIcons.CameraAlt), tone = SheetTone.Primary) })
             } else {

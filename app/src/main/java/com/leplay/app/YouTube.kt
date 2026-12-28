@@ -139,6 +139,9 @@ data class ChannelDetails(
     val description: String,
     val videosTab: ListLinkHandler?,
     val liveTab: ListLinkHandler? = null,
+
+    /** Localized label of the channel's Join button; null when it offers no membership. */
+    val joinLabel: String? = null,
 )
 
 fun ChannelDetails.withHeader(header: ChannelHeaderMeta): ChannelDetails = copy(
@@ -146,6 +149,7 @@ fun ChannelDetails.withHeader(header: ChannelHeaderMeta): ChannelDetails = copy(
     subscribers = if (header.subscribers > 0) header.subscribers else subscribers,
     videoCount = if (header.videoCount > 0) header.videoCount else videoCount,
     verified = header.verified || verified,
+    joinLabel = header.joinLabel,
 )
 
 @Immutable
@@ -362,6 +366,13 @@ object YouTube {
         })
     }
 
+    suspend fun channelMembers(channel: ChannelDetails, token: String?): FeedPage {
+        val page = InnerTube.channelMembers(channel.id, token)
+        return page.copy(videos = page.videos.map {
+            it.copy(channel = it.channel.ifBlank { channel.name }, avatar = it.avatar ?: channel.avatar, channelUrl = it.channelUrl ?: channel.url)
+        })
+    }
+
     suspend fun channelShorts(channel: ChannelDetails, token: String?): FeedPage {
         val page = InnerTube.channelShorts(channel.id, token)
         return page.copy(videos = page.videos.map {
@@ -437,7 +448,7 @@ object YouTube {
 
         is ContentNotAvailableException ->
             if (t.message.orEmpty().contains("member", ignoreCase = true) || t is org.schabi.newpipe.extractor.exceptions.PaidContentException)
-                I18n.t("err_members_only", "This is a members-only video. LePlay can't play members-only videos yet.")
+                I18n.t("err_members_only", "This video is for channel members only. Join the channel to watch it.")
             else I18n.t("err_video_unavailable", "This video isn't available.")
         is ReCaptchaException -> I18n.t("err_rate_limited", "YouTube is rate-limiting requests right now. Try again in a minute.")
         is IOException -> I18n.t("err_no_connection", "Couldn't reach YouTube. Check your connection.")

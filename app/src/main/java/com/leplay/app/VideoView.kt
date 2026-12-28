@@ -659,7 +659,7 @@ fun VideoContent(
 
         val error = state.error
         if (error != null) {
-            ErrorPanel(error, onRetry = state::retry, onCollapse = onCollapse)
+            ErrorPanel(state, error, onRetry = state::retry, onCollapse = onCollapse)
             return@Box
         }
 
@@ -778,7 +778,7 @@ fun VideoContent(
                     if (pip?.supported == true) {
                         GlassButton(Icons.Rounded.PictureInPictureAlt, I18n.t("picture_in_picture", "Picture-in-picture"), enabled, size = 32.dp, iconSize = 18.dp, backdrop = videoBackdrop) {
                             controlsVisible = false
-                            if (!pip.enter(state.videoAspect)) state.actionMessage = I18n.t("pip_disabled_message", "Picture-in-picture is turned off for LePlay in Settings.")
+                            if (!pip.enter(state.videoAspect)) state.actionMessage = I18n.t("pip_disabled_message", "Picture-in-picture is turned off for KonTube in Settings.")
                         }
                         Spacer(Modifier.width(6.dp))
                     }
@@ -1021,7 +1021,7 @@ fun AudioOnlyStage(
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = ramp(progress(), 0.25f, 0.85f) }.background(c.surfaceContainer))
         val error = state.error
         if (error != null) {
-            ErrorPanel(error, onRetry = state::retry, onCollapse = {})
+            ErrorPanel(state, error, onRetry = state::retry, onCollapse = {})
             return@Box
         }
         Column(
@@ -1513,7 +1513,7 @@ private fun PlayerSettingItem(
 }
 
 @Composable
-private fun BoxScope.ErrorPanel(message: String, onRetry: () -> Unit, onCollapse: () -> Unit) {
+private fun BoxScope.ErrorPanel(state: PlayerState, message: String, onRetry: () -> Unit, onCollapse: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)))
     Column(
         Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
@@ -1523,9 +1523,17 @@ private fun BoxScope.ErrorPanel(message: String, onRetry: () -> Unit, onCollapse
         Spacer(Modifier.height(8.dp))
         Text(message, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
         Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier.pressable(onClick = onRetry).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
-        ) { Text(I18n.t("try_again", "Try again"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (Membership.isLocked(state.current?.id)) {
+                val openJoin = LocalJoinOpener.current
+                Box(
+                    Modifier.pressable(onClick = { openJoin(state.joinChannelUrl) }).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
+                ) { Text(state.accountState?.joinLabel ?: I18n.t("join", "Join"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            }
+            Box(
+                Modifier.pressable(onClick = onRetry).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
+            ) { Text(I18n.t("try_again", "Try again"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        }
     }
 }
 

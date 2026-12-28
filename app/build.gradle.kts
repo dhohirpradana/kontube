@@ -1,30 +1,38 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release signing key: keystore.properties (never committed) or CI environment.
+val signing = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(name: String): String? = signing.getProperty(name) ?: System.getenv(name)
 
 android {
     namespace = "com.leplay.app"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.leplay.app"
+        applicationId = "com.dhohirpradana.kontube"
         minSdk = 24
         targetSdk = 36
-        versionCode = 155
-        versionName = "0.1.8-test8"
+        versionCode = 1
+        versionName = "1.0.0"
         // LeMusic test builds ship arm64 only (size decision).
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
         create("release") {
-            val keystoreFile = file("release.keystore")
-            if (keystoreFile.exists()) {
+            val keystoreFile = signingValue("KEYSTORE_FILE")?.let { rootProject.file(it) }
+            if (keystoreFile?.exists() == true) {
                 storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+                storePassword = signingValue("KEYSTORE_PASSWORD")
+                keyAlias = signingValue("KEY_ALIAS")
+                keyPassword = signingValue("KEY_PASSWORD")
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -41,7 +49,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.findByName("release")?.takeIf { file("release.keystore").exists() } ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null } ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

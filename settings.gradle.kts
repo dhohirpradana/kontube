@@ -17,7 +17,7 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")
     }
 }
-rootProject.name = "LePlay"
+rootProject.name = "KonTube"
 include(":app")
 include(":backdrop")
 include(":opentune-core")

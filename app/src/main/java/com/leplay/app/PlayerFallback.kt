@@ -4,6 +4,7 @@ import android.util.Log
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager
 import java.util.concurrent.ConcurrentHashMap
 
 
@@ -73,16 +74,25 @@ object PlayerFallback {
         // minutes; past the budget the caller fails fast instead.
         val startedAt = System.currentTimeMillis()
 
+        Membership.setLocked(videoId, false)
+
         if (Account.signedIn) {
-            runCatching { InnerTube.playerResponse(videoId) }
-                .onFailure { Log.w(TAG, "Signed-in WEB fallback failed for $videoId", it) }
-                .getOrNull()
-                ?.takeIf(::isPlayable)
-                ?.let {
-                    Log.i(TAG, "Rescued $videoId with signed-in WEB")
-                    cache[videoId] = Cached(System.currentTimeMillis(), it)
-                    return it
+            val signedInClients = listOf<Pair<String, () -> JSONObject>>(
+                "WEB" to { InnerTube.playerResponse(videoId) },
+                "TVHTML5" to { InnerTube.tvPlayerResponse(videoId, signatureTimestamp(videoId)) },
+            )
+            for ((name, request) in signedInClients) {
+                val answer = runCatching(request)
+                    .onFailure { Log.w(TAG, "Signed-in $name fallback failed for $videoId", it) }
+                    .getOrNull() ?: continue
+                if (isPlayable(answer)) {
+                    Log.i(TAG, "Rescued $videoId with signed-in $name")
+                    cache[videoId] = Cached(System.currentTimeMillis(), answer)
+                    return answer
                 }
+                // Not a member: no other client can do better.
+                if (lockedBehindMembership(videoId, answer)) return null
+            }
         }
 
 
@@ -148,11 +158,25 @@ object PlayerFallback {
                 cache[videoId] = Cached(System.currentTimeMillis(), answer)
                 return answer
             }
+            // A signed-in session was already judged above; an anonymous refusal
+            // says nothing about its membership.
+            if (Membership.isMembersOnlyRefusal(answer)) {
+                if (!Account.signedIn) Membership.setLocked(videoId, true)
+                return null
+            }
             Log.w(TAG, "Fallback ${cfg.name} had no streams for $videoId " +
                 "(status=${answer.optJSONObject("playabilityStatus")?.optString("status")})")
         }
         return null
     }
+
+    private fun lockedBehindMembership(videoId: String, answer: JSONObject): Boolean =
+        Membership.isMembersOnlyRefusal(answer).also { if (it) Membership.setLocked(videoId, true) }
+
+    private fun signatureTimestamp(videoId: String): Int? =
+        runCatching { YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId) }
+            .onFailure { Log.w(TAG, "No signature timestamp for $videoId", it) }
+            .getOrNull()
 
     private fun videoIdFrom(requestBody: ByteArray?): String? {
         if (requestBody == null) return null
@@ -181,13 +205,20 @@ object PlayerFallback {
     )
 
 
-    private fun isPlayable(player: JSONObject): Boolean {
+    internal fun isPlayable(player: JSONObject): Boolean {
         val status = player.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
         if (!status.equals("OK", ignoreCase = true)) return false
         val streaming = player.optJSONObject("streamingData") ?: return false
         if (streaming.optString("hlsManifestUrl").isNotBlank()) return true
-        if ((streaming.optJSONArray("formats")?.length() ?: 0) > 0) return true
-        return (streaming.optJSONArray("adaptiveFormats")?.length() ?: 0) > 0
+        // Formats can be listed without any address (SABR-only answers); those
+        // are useless to the extractor, so let the next client try.
+        return listOf("formats", "adaptiveFormats").any { key ->
+            val formats = streaming.optJSONArray(key) ?: return@any false
+            (0 until formats.length()).any { i ->
+                val format = formats.optJSONObject(i)
+                format != null && (format.has("url") || format.has("signatureCipher") || format.has("cipher"))
+            }
+        }
     }
 
     private fun isBlocked(body: String): Boolean {

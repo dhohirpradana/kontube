@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- NepTune v1.2.0 phone UI as a library inside LePlay (0.1.8-test5).
      No application attributes, no launcher aliases, MainActivity not
-     exported and without intent filters (LeMusic tab opens it), no
+     exported and without intent filters (KonMusic tab opens it), no
      overlay or install-packages permissions in this build. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">

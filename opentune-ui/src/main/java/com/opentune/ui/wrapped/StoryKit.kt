@@ -98,7 +98,7 @@ internal fun NameRow(label: String, modifier: Modifier = Modifier, size: TextUni
             translate(-27.8f * m, -34.9f * m) { scale(m, m, Offset.Zero) { drawPath(mark, Color.White) } }
         }
         Spacer(Modifier.width(6.dp * k))
-        Text("LeMusic", style = type(size, FontWeight.SemiBold))
+        Text("KonMusic", style = type(size, FontWeight.SemiBold))
     }
 }
 

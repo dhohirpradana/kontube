@@ -215,7 +215,7 @@ object RecognizeOverlay {
             handler.postAtTime({ startMic() }, RETRY, android.os.SystemClock.uptimeMillis() + RETRY_MS)
         } else {
             handler.removeCallbacks(timeout)
-            _card.value = Card.Failed(Tr.t("Android didn't let LeMusic listen over this app"), openApp = true)
+            _card.value = Card.Failed(Tr.t("Android didn't let KonMusic listen over this app"), openApp = true)
             scheduleClose()
         }
     }
@@ -444,7 +444,7 @@ object RecognizeOverlay {
             flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
             this.width = width
             height = WindowManager.LayoutParams.WRAP_CONTENT
-            title = "LeMusic: What's this song?"
+            title = "KonMusic: What's this song?"
         }
 
     // The in-app hint offering "Display over other apps".

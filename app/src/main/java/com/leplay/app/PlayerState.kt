@@ -791,7 +791,11 @@ class PlayerState(private val scope: CoroutineScope) {
                     // metadata failure must not replace a playing video with
                     // an error panel (note 53 item 1).
                     if (playbackBegunFor != item.id) {
-                        error = YouTube.friendlyError(it)
+                        error = if (Membership.isLocked(item.id)) {
+                            I18n.t("err_members_only", "This video is for channel members only. Join the channel to watch it.")
+                        } else {
+                            YouTube.friendlyError(it)
+                        }
                     }
 
                     comments.load(item.id)
@@ -1194,6 +1198,18 @@ class PlayerState(private val scope: CoroutineScope) {
         }
     }
 
+
+    /** Channel of the current video, as a URL the membership page can be built from. */
+    val joinChannelUrl: String?
+        get() = accountState?.channelId?.let { "https://www.youtube.com/channel/$it" }
+            ?: details?.item?.channelUrl
+            ?: current?.channelUrl
+
+    /** After the membership page closes: a locked video may be watchable now. */
+    fun onMembershipChanged() {
+        refreshAccountState()
+        if (error != null && Membership.isLocked(current?.id)) retry()
+    }
 
     val displayLikes: Long
         get() {
@@ -1836,7 +1852,7 @@ fun rememberPlayerState(): PlayerState {
 
 enum class PlayerSheet { Quality, Comments, Queue, Settings, Speed, Audio, Subtitles }
 
-private const val TAG = "LePlay"
+private const val TAG = "KonTube"
 
 // Note 57 (0.1.6-test1): automatic Retry attempts for a refused stream,
 // fired by PlayerState.scheduleAutoRetry with these growing pauses.

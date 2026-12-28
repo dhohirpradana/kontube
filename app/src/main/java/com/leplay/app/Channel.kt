@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,12 +67,14 @@ enum class ChannelTab(val raw: String) {
     Videos("Videos"),
     Shorts("Shorts"),
     Live("Live"),
+    Members("Members"),
     Community("Community");
 
     val label: String get() = when (this) {
         Videos -> I18n.t("videos", "Videos")
         Shorts -> I18n.t("tab_shorts", "Shorts")
         Live -> I18n.t("live_tab", "Live")
+        Members -> I18n.t("members_tab", "Members")
         Community -> I18n.t("community_tab", "Community")
     }
 }
@@ -104,6 +107,10 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
         private set
     var shortsLoading by mutableStateOf(false)
         private set
+    var memberVideos by mutableStateOf<List<VideoItem>>(emptyList())
+        private set
+    var membersLoading by mutableStateOf(false)
+        private set
     var communityPosts by mutableStateOf<List<CommunityPost>>(emptyList())
         private set
     var communityLoading by mutableStateOf(false)
@@ -112,9 +119,15 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
     private var next: String? = null
     private var shortsNext: String? = null
     private var liveNext: String? = null
+    private var membersNext by mutableStateOf<String?>(null)
     private var liveDraining = false
     val hasMore get() = next != null
     val hasMoreLive get() = liveNext != null
+    val hasMoreMembers get() = membersNext != null
+
+    /** The Members tab only exists on channels that offer a membership. */
+    val tabs: List<ChannelTab>
+        get() = ChannelTab.entries.filter { it != ChannelTab.Members || details?.joinLabel != null }
 
     init { load() }
 
@@ -123,6 +136,7 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
         when (tab) {
             ChannelTab.Shorts -> if (shorts.isEmpty() && !shortsLoading) loadShorts()
             ChannelTab.Live -> if (liveVideos.isEmpty() && !liveLoading) loadLive()
+            ChannelTab.Members -> if (memberVideos.isEmpty() && !membersLoading) loadMembers()
             ChannelTab.Community -> if (communityPosts.isEmpty() && !communityLoading) loadCommunity()
             ChannelTab.Videos -> {}
         }
@@ -174,6 +188,45 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
                     liveNext = null
                 }
             liveLoading = false
+        }
+    }
+
+    fun loadMembers() {
+        val d = details ?: return
+        if (membersLoading) return
+        membersLoading = true
+        scope.launch {
+            runCatching { YouTube.channelMembers(d, null) }
+                .onSuccess { p ->
+                    memberVideos = p.videos
+                    membersNext = p.next
+                }
+            membersLoading = false
+        }
+    }
+
+    fun loadMoreMembers() {
+        val d = details ?: return
+        val page = membersNext ?: return
+        if (membersLoading) return
+        membersLoading = true
+        scope.launch {
+            runCatching { YouTube.channelMembers(d, page) }
+                .onSuccess { p ->
+                    val seen = memberVideos.mapTo(HashSet()) { it.id }
+                    memberVideos = memberVideos + p.videos.filter { seen.add(it.id) }
+                    membersNext = p.next
+                }
+            membersLoading = false
+        }
+    }
+
+    /** Re-reads the Join button, whose label changes once the user is a member. */
+    fun refreshMembership() {
+        val id = details?.id ?: return
+        scope.launch {
+            val meta = InnerTube.channelHeaderMeta(id) ?: return@launch
+            details = details?.copy(joinLabel = meta.joinLabel)
         }
     }
 
@@ -342,7 +395,7 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
 }
 
 @Composable
-fun ChannelTabStrip(selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifier: Modifier = Modifier) {
+fun ChannelTabStrip(tabs: List<ChannelTab>, selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifier: Modifier = Modifier) {
     val isDark = isDarkTheme()
     val isAmoled = ThemeSettings.mode == "amoled"
     Row(
@@ -352,7 +405,7 @@ fun ChannelTabStrip(selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifi
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ChannelTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val isSelected = tab == selected
             val background by animateColorAsState(
                 targetValue = when {
@@ -477,12 +530,13 @@ fun ChannelScreen(
     val nearEnd by remember {
         derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= list.layoutInfo.totalItemsCount - 4 }
     }
-    LaunchedEffect(nearEnd, state.activeTab, state.videos.size, state.shorts.size, state.liveVideos.size) {
+    LaunchedEffect(nearEnd, state.activeTab, state.videos.size, state.shorts.size, state.liveVideos.size, state.memberVideos.size) {
         if (!nearEnd) return@LaunchedEffect
         when (state.activeTab) {
             ChannelTab.Videos -> if (state.videos.isNotEmpty()) state.loadMore()
             ChannelTab.Shorts -> if (state.shorts.isNotEmpty()) state.loadMoreShorts()
             ChannelTab.Live -> if (state.liveVideos.isNotEmpty()) state.loadMoreLive()
+            ChannelTab.Members -> if (state.memberVideos.isNotEmpty()) state.loadMoreMembers()
             else -> {}
         }
     }
@@ -541,6 +595,11 @@ fun ChannelScreen(
                             Spacer(Modifier.height(14.dp))
                             ChannelSubscribeButton(subscribed) { state.toggleSubscribe(onMessage) }
                         }
+                        d.joinLabel?.let { label ->
+                            val openJoin = LocalJoinOpener.current
+                            Spacer(Modifier.height(if (state.subscribed != null) 8.dp else 14.dp))
+                            ChannelJoinButton(label) { openJoin("https://www.youtube.com/channel/${d.id}") }
+                        }
                         if (d.description.isNotBlank()) {
                             Spacer(Modifier.height(12.dp))
                             Text(d.description, color = c.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -549,7 +608,7 @@ fun ChannelScreen(
                     }
                 }
                 item(key = "tabs") {
-                    ChannelTabStrip(selected = state.activeTab, onSelect = { state.selectTab(it) })
+                    ChannelTabStrip(tabs = state.tabs, selected = state.activeTab, onSelect = { state.selectTab(it) })
                 }
                 if (state.activeTab == ChannelTab.Videos && state.sortTokens.size >= 2) {
                     item(key = "videoSort") {
@@ -624,6 +683,26 @@ fun ChannelScreen(
                             }
                         }
                     }
+                    ChannelTab.Members -> {
+                        if (!state.membersLoading && state.memberVideos.isEmpty()) {
+                            item {
+                                EmptyState(
+                                    Icons.Rounded.CloudOff,
+                                    I18n.t("no_members_videos", "No members-only videos"),
+                                    I18n.t("channel_no_members_videos", "This channel has no videos for members right now."),
+                                )
+                            }
+                        } else {
+                            items(state.memberVideos, key = { it.id }) { video ->
+                                VideoCard(video, onClick = { onOpen(video) }, modifier = if (GlassSettings.liteMode) Modifier else Modifier.animateItem())
+                            }
+                            if (state.membersLoading || state.hasMoreMembers) item {
+                                Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
+                                    CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))
+                                }
+                            }
+                        }
+                    }
                     ChannelTab.Community -> {
                         if (state.communityLoading) {
                             item {
@@ -679,6 +758,25 @@ private fun ChannelSubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.width(6.dp))
         }
         Text(if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"), color = content, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun ChannelJoinButton(label: String, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .pressable(onClick = onClick)
+            .clip(CircleShape)
+            .background(c.surfaceContainerHighest),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Stars, null, tint = c.primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = c.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
     }
 }
 

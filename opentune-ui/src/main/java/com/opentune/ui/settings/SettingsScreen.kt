@@ -356,7 +356,7 @@ fun SettingsScreen(
                 }
                 item {
                     Text(
-                        "LeMusic " + BuildConfig.VERSION_NAME + " • NepTune engine by justshivv • GNU GPL v3 • Lyrics from LRCLIB",
+                        "KonMusic " + BuildConfig.VERSION_NAME + " • NepTune engine by justshivv • GNU GPL v3 • Lyrics from LRCLIB",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -542,7 +542,6 @@ private fun settingsSections(
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
     var showWhatsNew by remember { mutableStateOf(false) }
     var checkingUpdates by remember { mutableStateOf(false) }
-    var supportDialog by remember { mutableStateOf(false) }
     var contributorsOpen by remember { mutableStateOf(false) }
     val pendingUpdate by UpdateCheck.pending.collectAsState()
     var updateBytes by remember { mutableStateOf(0L) }
@@ -630,7 +629,7 @@ private fun settingsSections(
             message = runCatching {
                 withContext(Dispatchers.IO) {
                     val doc = buildJsonObject {
-                        put("app", "LeMusic")
+                        put("app", "KonMusic")
                         put("version", 1)
                         put("settings", AppSettings.exportJson())
                         put("history", History.exportJson())
@@ -648,7 +647,7 @@ private fun settingsSections(
             message = runCatching {
                 val doc = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { AppSettings.json.parseToJsonElement(it.readBytes().decodeToString()) }
-                } as? JsonObject ?: error("not a LeMusic export")
+                } as? JsonObject ?: error("not a KonMusic export")
                 doc["settings"]?.let(AppSettings::importJson)
                 doc["history"]?.let(History::importJson)
                 doc["library"]?.let(LibraryStore::importJson)
@@ -688,7 +687,6 @@ private fun settingsSections(
         com.opentune.ui.components.WhatsNew.since(null, BuildConfig.VERSION_NAME, BuildConfig.CHANGELOG),
         BuildConfig.VERSION_NAME, onDismiss = { showWhatsNew = false },
     )
-    if (supportDialog) com.opentune.ui.components.SupportDialog(onDismiss = { supportDialog = false })
     if (contributorsOpen) ContributorsSheet { contributorsOpen = false }
     if (followedDialog) FollowedArtistsDialog(onDismiss = { followedDialog = false })
     if (hiddenDialog) HiddenDialog(onDismiss = { hiddenDialog = false })
@@ -951,7 +949,7 @@ private fun settingsSections(
             label = { f ->
                 when (f) {
                     null -> "All audio folders · Every song on the phone"
-                    pickRow -> "Choose a folder… · LeMusic reads only that folder and its subfolders"
+                    pickRow -> "Choose a folder… · KonMusic reads only that folder and its subfolders"
                     pickedRow -> com.opentune.i18n.Tr.f("{0} · The folder you picked", lib.localTreeName ?: com.opentune.i18n.Tr.t("Picked folder"))
                     else -> {
                         val n = folders.firstOrNull { it.first == f }?.second ?: 0
@@ -1095,7 +1093,7 @@ private fun settingsSections(
                     NavRow(
                         "Background playback",
                         { runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } },
-                        summary = if (ignoring) "Unrestricted: music keeps playing with the screen off" else "Restricted: if playback stops in the background, set LeMusic to Unrestricted",
+                        summary = if (ignoring) "Unrestricted: music keeps playing with the screen off" else "Restricted: if playback stops in the background, set KonMusic to Unrestricted",
                         icon = ImageVector.vectorResource(AppIcons.BatteryChargingFull),
                     )
                 },
@@ -2032,14 +2030,14 @@ private fun settingsSections(
                                 val (copied, skipped) = com.opentune.data.download.Downloads.exportExisting(context.applicationContext)
                                 val note = buildString {
                                     append(if (copied == 1) "1 song" else com.opentune.i18n.Tr.f("{0} songs", copied))
-                                    append(" copied to Music/LeMusic")
+                                    append(" copied to Music/KonMusic")
                                     if (skipped > 0) append(com.opentune.i18n.Tr.f("; {0} in a format other apps can't play, download them again to export", skipped))
                                 }
                                 if (copied > 0 || skipped > 0) com.opentune.data.Pills.done(note, context)
                             }
                         },
                         summary = if (com.opentune.data.download.DownloadExport.supported)
-                            "Also saves each download to Music/LeMusic as AAC (M4A) or FLAC, so other music apps can play it"
+                            "Also saves each download to Music/KonMusic as AAC (M4A) or FLAC, so other music apps can play it"
                         else "Needs Android 10 or newer",
                         icon = ImageVector.vectorResource(AppIcons.DownloadDone),
                         enabled = com.opentune.data.download.DownloadExport.supported,
@@ -2280,17 +2278,14 @@ private fun settingsSections(
                 Entry("Show the welcome again", "welcome onboarding first run start intro pick artists setup") {
                     NavRow("Show the welcome again", { com.opentune.data.Welcome.showAgain() }, summary = "Pick artists, choose a look and sign in, as on the first start", icon = ImageVector.vectorResource(AppIcons.WavingHand))
                 },
-                Entry("LeMusic community", "github discord community addons developer") { CommunityBanner() },
+                Entry("KonMusic community", "github discord community addons developer") { CommunityBanner() },
                 Entry("Contributors", "contributors github community helpers developers") {
                     NavRow("Contributors", { contributorsOpen = true }, summary = "The people who pitch in with fixes and improvements", icon = ImageVector.vectorResource(AppIcons.People))
-                },
-                Entry("Support LeMusic", "donate upi pay money tip support developer") {
-                    NavRow("Support LeMusic", { supportDialog = true }, summary = "A small thank-you helps keep LeMusic going", icon = ImageVector.vectorResource(AppIcons.Favorite))
                 },
                 Entry("Star on GitHub", "star github rate like") {
                     NavRow("Star on GitHub", {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, com.opentune.ui.components.Support.REPO.toUri())) }
-                    }, summary = "Helps other people find LeMusic", icon = ImageVector.vectorResource(AppIcons.Star))
+                    }, summary = "Helps other people find KonMusic", icon = ImageVector.vectorResource(AppIcons.Star))
                 },
                 Entry("Source code", "github open source license gpl") {
                     NavRow("Source code", {
@@ -2309,7 +2304,7 @@ private fun settingsSections(
                         scope.launch {
                             val log = LogExport.recent()
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("LeMusic {0} log", BuildConfig.VERSION_NAME))
+                                .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("KonMusic {0} log", BuildConfig.VERSION_NAME))
                                 .putExtra(Intent.EXTRA_TEXT, log)
                             context.startActivity(Intent.createChooser(send, "Share log"))
                         }
@@ -2334,7 +2329,6 @@ private fun followEntries(links: com.opentune.data.config.AppConfig, context: Co
     val named = listOfNotNull(
         links.website?.let { Triple("Website", it, AppIcons.Public) },
     ) + links.socials.map { (key, url) -> Triple(SOCIAL_NAMES[key] ?: key, url, AppIcons.OpenInNew) } + listOfNotNull(
-        links.donate?.let { Triple("Donate", it, AppIcons.Favorite) },
         links.privacy?.let { Triple("Privacy policy", it, AppIcons.Lock) },
     )
     return named.map { (name, url, icon) ->

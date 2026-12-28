@@ -39,31 +39,44 @@ jobs:
       - name: Grant Execute Permission for Gradlew
         run: chmod +x gradlew
 
+      # Without the signing key the APK could not update installed copies.
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "Missing secret KEYSTORE_BASE64"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
       - name: Build Release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Prepare APK Artifact
-        run: cp app/build/outputs/apk/release/app-release.apk LePlay.apk
+        run: cp app/build/outputs/apk/release/app-release.apk KonTube.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LePlay
-          path: LePlay.apk
+          name: KonTube
+          path: KonTube.apk
 
       - name: Set Release Title
         id: release_title
         if: startsWith(github.ref, 'refs/tags/')
-        run: echo "title=LePlay ${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+        run: echo "title=KonTube ${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ steps.release_title.outputs.title }}
-          files: LePlay.apk
+          files: KonTube.apk
           body: |
-            LePlay release.
+            KonTube release.
 
             - Ad-free YouTube and YouTube Music playback with a Liquid Glass UI
             - Personalised Shorts feed and synced lyrics

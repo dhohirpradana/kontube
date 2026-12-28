@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity(), PipHost {
             this, pipControls, android.content.IntentFilter(PictureInPicture.ACTION),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        PictureInPicture.setAllowed(false) // LePlay transplant: music PiP off
+        PictureInPicture.setAllowed(false) // KonTube transplant: music PiP off
         PictureInPicture.setActive(isInPictureInPictureMode)
         com.opentune.data.BootstrapLog.step(this, "activity:watchPictureInPicture") { watchPictureInPicture() }
         // Opened afresh, not turned or restored: counts toward the tips that wait for a later launch.
@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity(), PipHost {
         if (trace.isNullOrBlank() && failures.isEmpty()) return
         val text = buildString {
             if (failures.isNotEmpty()) {
-                append("LeMusic init failures:\n")
+                append("KonMusic init failures:\n")
                 failures.forEach { append("- ").append(it).append('\n') }
                 append('\n')
             }
@@ -270,11 +270,11 @@ class MainActivity : ComponentActivity(), PipHost {
             failures.clear()
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("LeMusic crash")
+            .setTitle("KonMusic crash")
             .setView(scroll)
             .setPositiveButton("Copy") { _, _ ->
                 val cm = getSystemService(android.content.ClipboardManager::class.java)
-                cm?.setPrimaryClip(android.content.ClipData.newPlainText("LeMusic crash", text))
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("KonMusic crash", text))
                 clearRecorded()
             }
             .setNegativeButton("Close") { _, _ -> clearRecorded() }

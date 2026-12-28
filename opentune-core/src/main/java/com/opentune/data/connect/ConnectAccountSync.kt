@@ -11,7 +11,7 @@ import com.opentune.data.model.ShelfItem
  * playlist named [TITLE]. The web player does the same (accountSync.ts).
  */
 object ConnectAccountSync {
-    const val TITLE = "LeMusic Connect"
+    const val TITLE = "KonMusic Connect"
 
     /** The playlist's name before the rename; playlists already made keep it, and still count. */
     private const val LEGACY_TITLE = "OpenTune Connect"
@@ -20,7 +20,7 @@ object ConnectAccountSync {
 
     /** The description that carries [group]. */
     fun description(group: ConnectGroup) =
-        "Lets your LeMusic devices find each other. Keep it private; deleting it only stops them joining by themselves.\n$PREFIX${group.encoded}"
+        "Lets your KonMusic devices find each other. Keep it private; deleting it only stops them joining by themselves.\n$PREFIX${group.encoded}"
 
     /** The secret in any text from the playlist's page (its JSON as it came), or null. */
     fun secretIn(text: String): ConnectGroup? = SECRET.find(text)?.groupValues?.get(1)?.let(ConnectGroup::parse)

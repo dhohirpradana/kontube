@@ -402,9 +402,9 @@ internal fun NearbyPrompt(
         ImageVector.vectorResource(AppIcons.NearMe),
         "Radio stations near you",
         message = if (refused) {
-            "Location access is turned off for LeMusic. You can allow approximate location in the app's settings."
+            "Location access is turned off for KonMusic. You can allow approximate location in the app's settings."
         } else {
-            "LeMusic uses your approximate location once to find stations around you. " +
+            "KonMusic uses your approximate location once to find stations around you. " +
                 "Only a rounded position goes to Radio Browser, and it isn't saved."
         },
         action = {

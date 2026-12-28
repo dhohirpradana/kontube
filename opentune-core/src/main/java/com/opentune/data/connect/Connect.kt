@@ -300,7 +300,7 @@ object Connect {
         _group.value ?: kotlinx.coroutines.withContext(Dispatchers.Main) { ensureGroup() }
 
     /** The group, made now if this device has none yet. */
-    fun ensureGroup(): ConnectGroup = _group.value ?: ConnectGroup.generate() // LePlay: never joined or stored
+    fun ensureGroup(): ConnectGroup = _group.value ?: ConnectGroup.generate() // KonTube: never joined or stored
 
     /**
      * Makes this device one of [group]'s. With [bring], the devices of its

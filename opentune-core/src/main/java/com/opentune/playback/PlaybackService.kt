@@ -864,6 +864,8 @@ class PlaybackService : MediaLibraryService() {
         )
 
         mediaSession = MediaLibrarySession.Builder(this, FadingSessionPlayer(player, fades) { mediaSession?.controllerForCurrentRequest != null }, sessionCallback)
+            // Distinct from the video player's session, which lives in the same process.
+            .setId("kontube-music")
             .setSessionActivity(sessionActivity)
             .apply { PlaybackHooks.sessionArtwork?.let { setBitmapLoader(it(this@PlaybackService)) } }
             .build()

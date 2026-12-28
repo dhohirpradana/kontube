@@ -51,7 +51,7 @@ object Usage {
             if (prefs?.getLong("last-report", 0L) == 0L) UsageUploadWorker.scheduleFirst(context)
         }
     }
-    private val enabled get() = false // LePlay transplant: telemetry hard off
+    private val enabled get() = false // KonTube transplant: telemetry hard off
 
     fun active(now: Long = System.currentTimeMillis()) = record(false, now)
     fun played(now: Long = System.currentTimeMillis()) = record(true, now)

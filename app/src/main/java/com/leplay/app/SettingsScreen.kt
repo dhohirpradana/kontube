@@ -73,8 +73,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Delete
@@ -267,7 +265,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.DataUsage,
                         title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "See phone storage & clear LePlay cache"),
+                        subtitle = I18n.t("storage_sub", "See phone storage & clear KonTube cache"),
                         onClick = { activeFloatingSection = SettingsFloatingSection.STORAGE_USAGE },
                         padded = false,
                     )
@@ -278,7 +276,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.Info,
                         title = I18n.t("version", "Version"),
-                        subtitle = "LePlay ${BuildConfig.VERSION_NAME}",
+                        subtitle = "KonTube ${BuildConfig.VERSION_NAME}",
                         padded = false,
                         trailing = {
                             // The badge reflects the latest real check
@@ -370,12 +368,12 @@ fun SettingsScreen(
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         }
                     }
-                    val leplayRepo = "https://github.com/cnyel9/leplay"
+                    val sourceRepo = "https://github.com/dhohirpradana/kontube"
                     SettingsRow(
                         icon = Icons.Rounded.Code,
                         title = I18n.t("open_source", "Open Source"),
                         subtitle = I18n.t("open_source_sub", "View source code on GitHub"),
-                        onClick = { openRepo(leplayRepo) },
+                        onClick = { openRepo(sourceRepo) },
                         padded = false,
                     )
                     SettingsRow(
@@ -385,25 +383,18 @@ fun SettingsScreen(
                         onClick = { openRepo("https://github.com/Kyant0/AndroidLiquidGlass") },
                         padded = false,
                     )
-                    val telegram = "https://github.com/cnyel9"
-                    val openTelegram: () -> Unit = {
-                        val app = Intent(Intent.ACTION_VIEW, Uri.parse(telegram))
-                        val web = Intent(Intent.ACTION_VIEW, Uri.parse(telegram))
-                        runCatching { context.startActivity(app) }
-                            .onFailure { runCatching { context.startActivity(web) } }
-                    }
                     SettingsRow(
                         icon = Icons.Rounded.Person,
                         title = I18n.t("developer", "Developer"),
-                        subtitle = "Levi Setiadi (@cnyel9)",
-                        onClick = openTelegram,
+                        subtitle = "@dhohirpradana",
+                        onClick = { openRepo("https://github.com/dhohirpradana") },
                         padded = false,
                     )
                     SettingsRow(
-                        icon = Icons.Rounded.Favorite,
-                        title = I18n.t("support_developer", "Support Developer"),
-                        subtitle = I18n.t("support_developer_sub", "Buy the developer a coffee"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.SUPPORT },
+                        icon = Icons.Rounded.Code,
+                        title = I18n.t("based_on", "Based on LePlay"),
+                        subtitle = I18n.t("based_on_sub", "By Levi Setiadi (@cnyel9), GPL-3.0. Modified by KonTube."),
+                        onClick = { openRepo("https://github.com/cnyel9/leplay") },
                         padded = false,
                     )
                 }
@@ -456,7 +447,7 @@ fun SettingsScreen(
                 SettingsFloatingSection.STORAGE_USAGE -> {
                     SettingsFloatingDialog(
                         title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "Device memory & LePlay data"),
+                        subtitle = I18n.t("storage_sub", "Device memory & KonTube data"),
                         onDismiss = { activeFloatingSection = null },
                     ) {
                         StorageUsageContent(context = context) {
@@ -482,15 +473,6 @@ fun SettingsScreen(
                         onDismiss = { activeFloatingSection = null },
                     ) {
                         VersionHistoryContent()
-                    }
-                }
-                SettingsFloatingSection.SUPPORT -> {
-                    SettingsFloatingDialog(
-                        title = I18n.t("support_developer", "Support Developer"),
-                        subtitle = I18n.t("support_developer_sub", "Buy the developer a coffee"),
-                        onDismiss = { activeFloatingSection = null },
-                    ) {
-                        SupportDeveloperContent()
                     }
                 }
                 null -> {}
@@ -718,7 +700,6 @@ private enum class SettingsFloatingSection {
     STORAGE_USAGE,
     LANGUAGE,
     VERSION_HISTORY,
-    SUPPORT,
 }
 
 @Composable
@@ -890,7 +871,9 @@ private fun VersionHistoryContent() {
     // Written manually per version (0.0.8 decision): the old screen fetched
     // the release list from GitHub and force-closed when its LazyColumn was
     // measured inside the scrolling dialog. A static list cannot crash.
+    // Versions below 1.0.0 are the history of the app this one is based on.
     val entries = listOf(
+        Triple("1.0.0", "28 Dec 2026", "First KonTube release, based on LePlay 0.1.8-test8. New: join a channel's membership from its page or a video, a tab for members-only videos, playback of members-only videos with your own account, and correct subscriber counts in English. New name and logo."),
         Triple("0.1.7", "29 Nov 2026", "A lighter, smoother glass look throughout the app: scrolling feels easier, the download dialogs are real glass now, and switches and the speed slider got a new glass design that responds to your touch."),
         Triple("0.1.6", "16 Nov 2026", "The \"YouTube refused the stream\" error now heals itself: recovery re-extracts the stream up to three times before giving up, cached streams follow the real expiry of their URLs instead of living for hours, and if the error still appears the app presses Retry on its own up to three times and resumes where playback stopped, so the message usually disappears without a tap."),
         Triple("0.1.5", "15 Nov 2026", "The player expand and minimize animation now also runs when Liquid Glass is off (the black theme): it used to jump instantly because Lite Mode, which is tied to that theme, suppressed it along with the other animations. The system reduce-motion setting is still respected, and Lite Mode still calms the other animations as before."),
@@ -918,7 +901,7 @@ private fun VersionHistoryContent() {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "LePlay $version",
+                            if (version.startsWith("0.")) "LePlay $version" else "KonTube $version",
                             fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp, color = c.onSurface,
                             modifier = Modifier.weight(1f),
@@ -959,95 +942,6 @@ private fun VersionHistoryContent() {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SupportDeveloperContent() {
-    val c = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            I18n.t("support_body", "LePlay is free, with no ads. If it makes your day a little better, a voluntary coffee keeps development going. Thank you!"),
-            fontSize = 13.5.sp, lineHeight = 19.sp,
-            color = c.onSurface.copy(alpha = 0.92f),
-        )
-        Spacer(Modifier.height(16.dp))
-        DonationCard(
-            iconRes = R.drawable.dana,
-            name = "DANA",
-            number = "0831-5475-6590",
-            holder = "Levi Setiadi",
-            onCopy = { copyDonationNumber(context, "083154756590") },
-        )
-        Spacer(Modifier.height(10.dp))
-        DonationCard(
-            iconRes = R.drawable.seabank,
-            name = "SeaBank",
-            number = "901587956054",
-            holder = "Levi Setiadi",
-            onCopy = { copyDonationNumber(context, "901587956054") },
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            I18n.t("tap_to_copy", "Tap a card to copy the number"),
-            fontSize = 11.5.sp, color = c.onSurfaceVariant,
-        )
-    }
-}
-
-private fun copyDonationNumber(context: Context, number: String) {
-    runCatching {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LePlay", number))
-        android.widget.Toast.makeText(context, I18n.t("copied", "Copied"), android.widget.Toast.LENGTH_SHORT).show()
-    }
-}
-
-@Composable
-private fun DonationCard(
-    iconRes: Int,
-    name: String,
-    number: String,
-    holder: String,
-    onCopy: () -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    SettingsCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pressable(onClick = onCopy)
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = androidx.compose.ui.res.painterResource(iconRes),
-                    contentDescription = name,
-                    modifier = Modifier.size(34.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(name, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface)
-                Spacer(Modifier.height(1.dp))
-                Text(number, fontSize = 13.sp, color = c.onSurface)
-                Text(holder, fontSize = 11.5.sp, color = c.onSurfaceVariant.copy(alpha = 0.8f))
-            }
-            Icon(
-                imageVector = Icons.Rounded.ContentCopy,
-                contentDescription = I18n.t("copied", "Copied"),
-                tint = c.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
 }
@@ -1467,7 +1361,7 @@ private fun DownloadFolderSelectionDialog(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Download/LePlay Downloads",
+                            text = "Download/KonTube Downloads",
                             fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp,
                             color = if (isDefault) c.primary else c.onSurface,
@@ -1483,7 +1377,7 @@ private fun DownloadFolderSelectionDialog(
 
                 Spacer(Modifier.height(6.dp))
 
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "LePlay").absolutePath
+                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "KonTube").absolutePath
                 val isMusic = currentPath == musicDir
                 Row(
                     modifier = Modifier
@@ -1503,7 +1397,7 @@ private fun DownloadFolderSelectionDialog(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Music/LePlay",
+                            text = "Music/KonTube",
                             fontWeight = if (isMusic) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp,
                             color = if (isMusic) c.primary else c.onSurface,
@@ -1585,7 +1479,7 @@ private fun GeneralModificationContent(context: Context) {
             val path = if (docId.startsWith("primary:")) {
                 File(Environment.getExternalStorageDirectory(), docId.removePrefix("primary:"))
             } else {
-                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "LePlay Downloads")
+                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "KonTube Downloads")
             }
             Downloads.setCustomDownloadDir(path)
         }
@@ -1804,7 +1698,7 @@ private fun GeneralModificationContent(context: Context) {
                 showFolderDialog = false
             },
             onSelectMusic = {
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "LePlay")
+                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "KonTube")
                 Downloads.setCustomDownloadDir(musicDir)
                 showFolderDialog = false
             },
@@ -1993,7 +1887,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = I18n.t("used_by_leplay", "Used by LePlay"),
+                text = I18n.t("used_by_leplay", "Used by KonTube"),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = c.onSurface,
@@ -2071,7 +1965,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear LePlay Cache & Downloads"),
+                    text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear KonTube Cache & Downloads"),
                     color = Color(0xFFEF5350),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.5.sp,

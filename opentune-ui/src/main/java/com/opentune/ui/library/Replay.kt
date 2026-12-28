@@ -291,7 +291,7 @@ internal fun replayFileName(range: ReplayRange, card: String, nowMs: Long): Stri
         ReplayRange.ALL -> "All-time"
     }
     val at = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date(nowMs))
-    return "LeMusic-Replay-$period-$card-$at.png"
+    return "KonMusic-Replay-$period-$card-$at.png"
 }
 
 /** Each page's colours: a dark wash from its picture's colour, or from its own hue. */
@@ -355,9 +355,9 @@ internal fun ReplayStory(summary: ReplaySummary, range: ReplayRange, onDismiss: 
                 // Shown from the gallery's own viewer; a plain file (before Android 10, when the
                 // media store didn't take it) can't be handed to another app, so it's just noted.
                 uri.scheme == "content" -> com.opentune.data.Pills.withAction(
-                    Tr.t("Saved to Pictures/LeMusic"), Tr.t("Show"),
+                    Tr.t("Saved to Pictures/KonMusic"), Tr.t("Show"),
                 ) { showPicture(context, uri) }
-                else -> com.opentune.data.Pills.done("Saved to Pictures/LeMusic", context)
+                else -> com.opentune.data.Pills.done("Saved to Pictures/KonMusic", context)
             }
         }
     }

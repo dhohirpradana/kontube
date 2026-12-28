@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
                 .setView(scroll)
                 .setPositiveButton("Copy") { _, _ ->
                     val cm = getSystemService(android.content.ClipboardManager::class.java)
-                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("LePlay startup crash", crashTrace))
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("KonTube startup crash", crashTrace))
                     StartupCrash.clear(this)
                     showUi()
                 }
@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity() {
 
 enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     Home("Home", Icons.Outlined.Home, Icons.Rounded.Home),
-    Music("LeMusic", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
+    Music("KonMusic", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
     Shorts("Shorts", Icons.Outlined.PlayCircle, Icons.Rounded.PlayCircle),
     Library("Library", Icons.Outlined.VideoLibrary, Icons.Rounded.VideoLibrary),
     Downloads("Saved", Icons.Outlined.Download, Icons.Rounded.Download);
@@ -282,7 +282,7 @@ enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon
     val label: String
         get() = when (this) {
             Home -> I18n.t("tab_home", defaultLabel)
-            Music -> "LeMusic"
+            Music -> "KonMusic"
             Shorts -> I18n.t("tab_shorts", defaultLabel)
             Library -> I18n.t("tab_library", defaultLabel)
             Downloads -> I18n.t("tab_downloads", defaultLabel)
@@ -311,6 +311,9 @@ fun LePlayTubeApp() {
     // Snapshot bridge for the player's displayed related list (FYP mix).
     HomeFeedHooks.provider = { lib.home.videos }
     var signingIn by remember { mutableStateOf(false) }
+    var joinUrl by remember { mutableStateOf<String?>(null) }
+    // Join tapped while signed out: continue there once sign-in completes.
+    var joinAfterSignIn by remember { mutableStateOf<String?>(null) }
     var openSettings by remember { mutableStateOf(false) }
     var openPlaylist by remember { mutableStateOf<PlaylistRef?>(null) }
     var openChannel by remember { mutableStateOf<String?>(null) }
@@ -527,7 +530,7 @@ fun LePlayTubeApp() {
     }
     BackHandler(enabled = !player.expanded && openSearch) { openSearch = false }
     BackHandler(enabled = !player.expanded && openPlaylist != null) { openPlaylist = null }
-    BackHandler(enabled = signingIn) { signingIn = false }
+    BackHandler(enabled = signingIn) { signingIn = false; joinAfterSignIn = null }
     BackHandler(enabled = !player.expanded && openChannel != null) { openChannel = null }
 
     BackHandler(enabled = showFullscreen) { exitFullscreen() }
@@ -539,7 +542,7 @@ fun LePlayTubeApp() {
 
     val canHandleRootBack = !player.expanded && !openSettings && !openAllSubscriptions &&
         tab == Tab.Home && openPlaylist == null && openChannel == null &&
-        !openSearch && !signingIn && !showFullscreen && shortsEntry == null && !updateState.visible
+        !openSearch && !signingIn && joinUrl == null && !showFullscreen && shortsEntry == null && !updateState.visible
     BackHandler(enabled = canHandleRootBack) {
         if (isVideoPlaying && pip.supported) {
             val entered = pip.enter(player.videoAspect.takeIf { it > 0 } ?: (16f / 9f))
@@ -642,6 +645,16 @@ fun LePlayTubeApp() {
                 player.expanded = false
                 if (channelState?.url != url) channelState = ChannelState(url, scope)
                 openChannel = url
+            },
+            LocalJoinOpener provides { channelUrl ->
+                val url = Membership.joinUrl(channelUrl)
+                if (showFullscreen) exitFullscreen()
+                if (!Account.signedIn) {
+                    joinAfterSignIn = url
+                    signingIn = true
+                } else if (url != null) {
+                    joinUrl = url
+                }
             },
         ) {
         Box(
@@ -1037,8 +1050,21 @@ fun LePlayTubeApp() {
                     lib.home.refresh()
                     lib.loadChannels()
                     player.refreshAccountState()
+                    joinUrl = joinAfterSignIn
+                    joinAfterSignIn = null
                 },
-                onCancel = { signingIn = false },
+                onCancel = { signingIn = false; joinAfterSignIn = null },
+            )
+        }
+
+        joinUrl?.let { url ->
+            JoinScreen(
+                url,
+                onClose = {
+                    joinUrl = null
+                    player.onMembershipChanged()
+                    channelState?.refreshMembership()
+                },
             )
         }
 
@@ -1324,7 +1350,7 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
         }.onFailure {
             // Never silent: a failed activity start leaves a trace and a message.
             StartupCrash.record(context, it)
-            error = "LeMusic gagal dibuka: ${it.javaClass.simpleName}: ${it.message}"
+            error = "KonMusic gagal dibuka: ${it.javaClass.simpleName}: ${it.message}"
         }
         Unit
     }
@@ -1336,7 +1362,7 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
             loading = false
             val failures = com.opentune.data.BootstrapLog.failures
             if (failures.isNotEmpty()) {
-                error = "Init LeMusic gagal sebagian:\n" + failures.joinToString("\n") { "- $it" }
+                error = "Init KonMusic gagal sebagian:\n" + failures.joinToString("\n") { "- $it" }
             }
         }
         if (error == null) openMusic()
@@ -1351,7 +1377,7 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
                 Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                if (loading) "Memuat LeMusic..." else "LeMusic",
+                if (loading) "Memuat KonMusic..." else "KonMusic",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
@@ -1363,7 +1389,7 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
                 )
             }
             if (!loading) {
-                TextButton(onClick = openMusic) { Text(if (error == null) "Buka LeMusic" else "Tetap buka LeMusic") }
+                TextButton(onClick = openMusic) { Text(if (error == null) "Buka KonMusic" else "Tetap buka KonMusic") }
             }
         }
     }

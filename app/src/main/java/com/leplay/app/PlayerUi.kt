@@ -1422,7 +1422,7 @@ fun BitChordMusicPlayer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "LEPLAY MUSIC",
+                        "KONTUBE MUSIC",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
@@ -2265,6 +2265,19 @@ private fun VideoDetailsBlock(
                         Text("${formatCount(it)} ${I18n.t("subscribers", "subscribers")}", color = c.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+            }
+            state.accountState?.joinLabel?.let { label ->
+                val openJoin = LocalJoinOpener.current
+                Box(
+                    Modifier
+                        .padding(end = 6.dp)
+                        .height(30.dp)
+                        .pressable(onClick = { openJoin(state.joinChannelUrl) })
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(c.surfaceContainerHighest)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, color = c.onSurface, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1) }
             }
             state.accountState?.subscribed?.let { subscribed ->
                 SubscribeButton(subscribed, onClick = state::toggleSubscribe)

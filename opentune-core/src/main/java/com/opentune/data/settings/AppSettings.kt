@@ -172,9 +172,9 @@ fun performanceApplied(ui: InterfaceSettings, pb: PlaybackSettings, profile: Per
 /** How music reaches the DAC unchanged. */
 @Serializable
 enum class BitPerfectOutput(val label: String, val summary: String) {
-    OFF("Off", "Audio goes through Android's mixer and LeMusic's effects"),
+    OFF("Off", "Audio goes through Android's mixer and KonMusic's effects"),
     USB_ANDROID("USB DAC", "Android 14 opens the DAC at each track's own rate and bit depth, without mixing or resampling"),
-    USB_DIRECT("USB DAC (direct driver)", "LeMusic drives the DAC itself, on any Android version, at each track's own rate. Asks for USB permission"),
+    USB_DIRECT("USB DAC (direct driver)", "KonMusic drives the DAC itself, on any Android version, at each track's own rate. Asks for USB permission"),
     BUILT_IN("Built-in DAC (exclusive)", "For phones and players with their own DAC: the headphone or line output opened exclusively at each track's rate. Not every device allows it"),
     HEADPHONE_JACK("Headphone jack", "The phone's own 3.5 mm jack at each track's rate and bit depth: Android 14's bit-perfect path where the phone offers it for the jack, otherwise the jack opened exclusively. Not every phone allows it"),
 }
@@ -522,7 +522,7 @@ data class PlaybackSettings(
      * On by default; off takes the switch away, and no song is checked for
      * a video at all.
      */
-    val videoModeEnabled: Boolean = false, // LePlay: music video off by default
+    val videoModeEnabled: Boolean = false, // KonTube: music video off by default
     /** Music-video size on Wi-Fi, by its short side (720 is 720p); 0 is Auto, the size the connection can feed. */
     val wifiVideoQuality: Int = 0,
     /** Music-video size on mobile data; see [wifiVideoQuality]. */
@@ -774,9 +774,9 @@ data class InterfaceSettings(
     /** How strong taps and buzzes are, 0 (off) to 1. */
     val hapticStrength: Float = 0.6f,
     /** Look for a new release once a day when the app opens. */
-    val checkForUpdates: Boolean = false, // LePlay: upstream updater off
+    val checkForUpdates: Boolean = false, // KonTube: upstream updater off
     /** Add this phone to the app's anonymous usage counts (see Usage). */
-    val countUsage: Boolean = false, // LePlay: telemetry off
+    val countUsage: Boolean = false, // KonTube: telemetry off
     /** How the glass of the dock, buttons and bars looks. */
     val glassStyle: GlassStyle = GlassStyle.WEB,
     /**

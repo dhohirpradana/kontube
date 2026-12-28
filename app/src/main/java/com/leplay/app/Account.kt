@@ -148,12 +148,12 @@ data class LyricsDoc(val lines: List<LyricLine>) {
 }
 
 @Immutable
-data class ChannelHeaderMeta(val handle: String?, val subscribers: Long, val videoCount: Long, val verified: Boolean = false)
+data class ChannelHeaderMeta(val handle: String?, val subscribers: Long, val videoCount: Long, val verified: Boolean = false, val joinLabel: String? = null)
 
 enum class LikeStatus { Like, Dislike, None }
 
 @Immutable
-data class VideoAccountState(val like: LikeStatus, val subscribed: Boolean?, val channelId: String?)
+data class VideoAccountState(val like: LikeStatus, val subscribed: Boolean?, val channelId: String?, val joinLabel: String? = null)
 
 class NotSignedInException : IOException("Not signed in")
 
@@ -565,6 +565,28 @@ object Account {
         android.webkit.CookieManager.getInstance().apply { removeAllCookies(null); flush() }
     }
 
+    /**
+     * Makes the WebView cookie jar carry the active account, then calls
+     * [onReady] on the main thread. A jar already holding this account is left
+     * alone: it is the complete sign-in jar, richer than the saved cookies.
+     */
+    fun prepareWebSession(onReady: () -> Unit) {
+        val saved = cookieHeader()
+        val jar = android.webkit.CookieManager.getInstance()
+        jar.setAcceptCookie(true)
+        val current = jar.getCookie(ORIGIN).orEmpty()
+        if (saved.isBlank() || sameSession(current, saved)) return onReady()
+        jar.removeAllCookies {
+            saved.split(';').map { it.trim() }.filter { '=' in it }.forEach { pair ->
+                // __Host- cookies are only valid without a Domain attribute.
+                val domain = if (pair.startsWith("__Host-")) "" else "; Domain=.youtube.com"
+                jar.setCookie(ORIGIN, "$pair; Path=/; Secure$domain")
+            }
+            jar.flush()
+            onReady()
+        }
+    }
+
     /** Removes a saved account without touching the active session. */
     fun removeAccount(id: String) {
         if (id == activeAccountId) {
@@ -791,6 +813,56 @@ object InnerTube {
             .put("racyCheckOk", true),
     )
 
+    private const val TV_CLIENT_VERSION = "7.20260213.00.00"
+    private const val TV_USER_AGENT =
+        "Mozilla/5.0(SMART-TV; Linux; Tizen 4.0.0.2) AppleWebkit/605.1.15 (KHTML, like Gecko) SamsungBrowser/9.2 TV Safari/605.1.15"
+
+    /**
+     * Signed-in player request as the TV client. The WEB client may answer
+     * "OK" without any stream URL; the TV client still lists them, which is
+     * what makes videos tied to the account (members-only) playable.
+     * [signatureTimestamp] must match the player script the extractor
+     * deciphers with.
+     */
+    internal fun tvPlayerResponse(videoId: String, signatureTimestamp: Int?): JSONObject {
+        val auth = Account.authorization() ?: throw NotSignedInException()
+        val client = JSONObject()
+            .put("clientName", "TVHTML5")
+            .put("clientVersion", TV_CLIENT_VERSION)
+            .put("hl", LanguageSettings.effectiveLanguageCode())
+            .put("gl", LanguageSettings.effectiveCountryCode())
+        Account.visitorData()?.let { client.put("visitorData", it) }
+        val body = JSONObject()
+            .put("context", JSONObject().put("client", client))
+            .put("videoId", videoId)
+            .put("contentCheckOk", true)
+            .put("racyCheckOk", true)
+        if (signatureTimestamp != null) {
+            body.put(
+                "playbackContext",
+                JSONObject().put("contentPlaybackContext", JSONObject().put("signatureTimestamp", signatureTimestamp)),
+            )
+        }
+        val request = Request.Builder()
+            .url("${BASE}player?prettyPrint=false")
+            .post(body.toString().toRequestBody(JSON_TYPE))
+            .header("User-Agent", TV_USER_AGENT)
+            .header("Cookie", Account.cookieHeader())
+            .header("Authorization", auth)
+            .header("Origin", Account.ORIGIN)
+            .header("X-Origin", Account.ORIGIN)
+            .header("X-Goog-AuthUser", "0")
+            .header("X-Youtube-Client-Name", "7")
+            .header("X-Youtube-Client-Version", TV_CLIENT_VERSION)
+            .apply { Account.visitorData()?.let { header("X-Goog-Visitor-Id", it) } }
+            .build()
+        Net.apiClient.newCall(request).execute().use { r ->
+            Account.absorbSetCookies(r.headers("Set-Cookie"))
+            if (!r.isSuccessful) throw IOException("YouTube returned ${r.code}")
+            return JSONObject(r.body?.string().orEmpty())
+        }
+    }
+
     internal fun post(endpoint: String, body: JSONObject, anonymous: Boolean = false): JSONObject {
         val auth = if (anonymous) null else Account.authorization() ?: throw NotSignedInException()
         body.put(
@@ -940,7 +1012,7 @@ object InnerTube {
             val url = "https://lrclib.net/api/get?track_name=$encT&artist_name=$encA"
             val req = Request.Builder()
                 .url(url)
-                .header("User-Agent", "LePlay/1.1 (https://github.com/cnyel9/leplay)")
+                .header("User-Agent", "KonTube/1.1 (https://github.com/dhohirpradana/kontube)")
                 .build()
             Net.client.newCall(req).execute().use { r ->
                 if (r.isSuccessful) {
@@ -1008,7 +1080,7 @@ object InnerTube {
                 java.net.URLEncoder.encode("$cleanTitle $cleanArtist", "UTF-8")
             val searchReq = Request.Builder()
                 .url(searchUrl)
-                .header("User-Agent", "LePlay/1.1 (https://github.com/cnyel9/leplay)")
+                .header("User-Agent", "KonTube/1.1 (https://github.com/dhohirpradana/kontube)")
                 .build()
             Net.client.newCall(searchReq).execute().use { r ->
                 if (!r.isSuccessful) return@runCatching
@@ -2222,6 +2294,13 @@ object InnerTube {
         FeedPage(page.videos, page.next)
     }
 
+    suspend fun channelMembers(channelId: String, continuation: String? = null): FeedPage = withContext(Dispatchers.IO) {
+        val playlist = Membership.videosPlaylistId(channelId) ?: return@withContext FeedPage(emptyList(), null)
+        val body = if (continuation != null) JSONObject().put("continuation", continuation)
+        else JSONObject().put("browseId", "VL$playlist")
+        parseFeed(postAny("browse", body), includeMembersOnly = true)
+    }
+
     suspend fun channelCommunity(channelId: String, continuation: String? = null): CommunityPage = withContext(Dispatchers.IO) {
         val body = if (continuation != null) JSONObject().put("continuation", continuation)
         else JSONObject().put("browseId", channelId).put("params", CHANNEL_COMMUNITY_TAB)
@@ -2361,8 +2440,10 @@ object InnerTube {
         var like = LikeStatus.None
         var subscribed: Boolean? = null
         var channelId: String? = null
+        var joinLabel: String? = null
         next.walk { key, obj ->
             when (key) {
+                "membershipButton" -> if (joinLabel == null) joinLabel = Membership.watchJoinLabel(obj)
                 "likeStatusEntity" -> like = when (obj.optString("likeStatus")) {
                     "LIKE" -> LikeStatus.Like
                     "DISLIKE" -> LikeStatus.Dislike
@@ -2377,7 +2458,7 @@ object InnerTube {
                     ?.optString("browseId")?.takeIf { it.startsWith("UC") }?.let { if (channelId == null) channelId = it }
             }
         }
-        VideoAccountState(like, subscribed, channelId)
+        VideoAccountState(like, subscribed, channelId, joinLabel)
     }
 
 
@@ -2479,7 +2560,7 @@ object InnerTube {
 
 
 
-    internal fun parseFeed(root: JSONObject): FeedPage {
+    internal fun parseFeed(root: JSONObject, includeMembersOnly: Boolean = false): FeedPage {
         val videos = LinkedHashMap<String, VideoItem>()
         var next: String? = null
         root.walk { key, obj ->
@@ -2487,8 +2568,8 @@ object InnerTube {
 
 
                 "videoRenderer", "gridVideoRenderer", "compactVideoRenderer", "playlistVideoRenderer" ->
-                    if (!isMembersOnly(obj) && !isMovie(obj)) parseVideoRenderer(obj)?.let { videos.putIfAbsent(it.id, it) }
-                "lockupViewModel" -> if (obj.optString("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO" && !isMembersOnly(obj) && !isMovie(obj)) {
+                    if ((includeMembersOnly || !isMembersOnly(obj)) && !isMovie(obj)) parseVideoRenderer(obj)?.let { videos.putIfAbsent(it.id, it) }
+                "lockupViewModel" -> if (obj.optString("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO" && (includeMembersOnly || !isMembersOnly(obj)) && !isMovie(obj)) {
                     parseLockup(obj)?.let { videos.putIfAbsent(it.id, it) }
                 }
 
@@ -2746,12 +2827,15 @@ object InnerTube {
         return (num * mult).toLong()
     }
 
+    // Only as a unit right after the number: "subscribers" contains "cr" too.
+    private val CRORE = Regex("""\d\s*cr(ores?)?\b""")
+
     internal fun parseViews(text: String?): Long {
         val raw = text?.lowercase()?.trim() ?: return -1
         parseIndonesianViews(raw)?.let { return it }
         val t = raw.replace(",", "")
         if (t.startsWith("no ") || t.startsWith("कोई ") || t.startsWith("sin ")) return 0
-        if ("करोड़" in t || "cr" in t) {
+        if ("करोड़" in t || CRORE.containsMatchIn(t)) {
             val num = Regex("([\\d.]+)").find(t)?.groupValues?.get(1)?.toDoubleOrNull() ?: return -1
             return (num * 10_000_000).toLong()
         }
@@ -2818,8 +2902,9 @@ object InnerTube {
         // only under a top-level "header" object, so scan the whole tree
         // (0.1.1-test2, note 52 follow-up).
         val verified = parseChannelVerified(root)
-        if (handle == null && subscribers < 0 && videoCount < 0 && !verified) return null
-        return ChannelHeaderMeta(handle, subscribers.coerceAtLeast(0), videoCount.coerceAtLeast(-1), verified)
+        val joinLabel = Membership.channelJoinLabel(root)
+        if (handle == null && subscribers < 0 && videoCount < 0 && !verified && joinLabel == null) return null
+        return ChannelHeaderMeta(handle, subscribers.coerceAtLeast(0), videoCount.coerceAtLeast(-1), verified, joinLabel)
     }
 
 

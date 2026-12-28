@@ -161,7 +161,7 @@ object Downloads {
 
     fun defaultDownloadDir(): File {
         val pubDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        return File(pubDownloads, "LePlay Downloads")
+        return File(pubDownloads, "KonTube Downloads")
     }
 
     fun init(context: Context) {
@@ -624,7 +624,7 @@ object Downloads {
     // --- Download notifications -------------------------------------------------
 
     private const val DOWNLOAD_CHANNEL_ID = "downloads"
-    const val ACTION_CANCEL_DOWNLOAD = "com.leplay.app.CANCEL_DOWNLOAD"
+    const val ACTION_CANCEL_DOWNLOAD = "com.dhohirpradana.kontube.CANCEL_DOWNLOAD"
 
     private fun notificationManager(ctx: Context): android.app.NotificationManager =
         ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
