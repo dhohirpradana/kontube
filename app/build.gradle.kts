@@ -19,8 +19,8 @@ android {
         applicationId = "com.dhohirpradana.kontube"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         // LeMusic test builds ship arm64 only (size decision).
         ndk { abiFilters += listOf("arm64-v8a") }
     }

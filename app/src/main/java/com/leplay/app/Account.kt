@@ -2900,45 +2900,34 @@ object InnerTube {
         }
         val subscribers = parseViews(subsText)
         val videoCount = parseViews(videosText)
-        // Verified badges can sit anywhere in the response on the modern
-        // header (page header view model, channel header renderers), not
-        // only under a top-level "header" object, so scan the whole tree
-        // (0.1.1-test2, note 52 follow-up).
-        val verified = parseChannelVerified(root)
+        // Header only: the page body carries the badges of other channels.
+        val verified = root.optJSONObject("header")?.let(::parseChannelVerified) ?: false
         val joinLabel = Membership.channelJoinLabel(root)
         if (handle == null && subscribers < 0 && videoCount < 0 && !verified && joinLabel == null) return null
         return ChannelHeaderMeta(handle, subscribers.coerceAtLeast(0), videoCount.coerceAtLeast(-1), verified, joinLabel)
     }
 
 
-    internal fun parseChannelVerified(headerRoot: JSONObject): Boolean {
-        headerRoot.optJSONObject("pageHeaderRenderer")?.optJSONObject("content")
+    /** Whether a channel page's "header" object marks the channel itself as
+     *  verified or as an official artist. */
+    internal fun parseChannelVerified(header: JSONObject): Boolean {
+        val title = header.optJSONObject("pageHeaderRenderer")?.optJSONObject("content")
             ?.optJSONObject("pageHeaderViewModel")?.optJSONObject("title")
-            ?.optJSONObject("dynamicTextViewModel")?.optJSONObject("rendererContext")
-            ?.optJSONObject("accessibilityContext")?.optString("label")?.let { label ->
-                if (VERIFIED_CHANNEL_LABEL.containsMatchIn(label)) return true
-            }
         var found = false
-        headerRoot.walk { key, obj ->
-            if (found) return@walk
-            if (key == "metadataBadgeRenderer" && isVerifiedChannelBadge(obj.optString("style"))) found = true
-            // Newer responses carry the badge style on the badge object
-            // itself, or as a plain style string under a badges array.
-            if (isVerifiedChannelBadge(obj.optString("style"))) found = true
-            val accLabel = obj.optJSONObject("accessibilityData")?.optString("label")
-                ?: obj.optJSONObject("accessibility")?.optString("label")
-            if (accLabel != null && VERIFIED_CHANNEL_LABEL.containsMatchIn(accLabel) &&
-                (key.contains("badge", ignoreCase = true) || key.contains("title", ignoreCase = true))
-            ) {
-                found = true
-            }
-        }
+        // The icon next to the name is the same in every language.
+        title?.walk { _, obj -> if (obj.optString("imageName") in VERIFIED_CHANNEL_ICONS) found = true }
+        title?.optJSONObject("dynamicTextViewModel")?.optJSONObject("rendererContext")
+            ?.optJSONObject("accessibilityContext")?.optString("label")
+            ?.let { if (VERIFIED_CHANNEL_LABEL.containsMatchIn(it)) found = true }
+        // Older header renderers list badges by style.
+        header.walk { _, obj -> if (isVerifiedChannelBadge(obj.optString("style"))) found = true }
         return found
     }
 
     private fun isVerifiedChannelBadge(style: String): Boolean =
         style == "BADGE_STYLE_TYPE_VERIFIED" || style == "BADGE_STYLE_TYPE_VERIFIED_ARTIST"
 
+    private val VERIFIED_CHANNEL_ICONS = setOf("CHECK_CIRCLE_FILLED", "AUDIO_BADGE")
     private val VERIFIED_CHANNEL_LABEL = Regex("verified|official artist", RegexOption.IGNORE_CASE)
     private val VIDEO_COUNT_IN_LINE = Regex("""[\d,.]+(?:[kmb]|[\s\u00a0]?(?:rb|jt))?[\s\u00a0]+videos?\b""", RegexOption.IGNORE_CASE)
 }

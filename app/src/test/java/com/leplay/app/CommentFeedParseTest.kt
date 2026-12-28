@@ -21,7 +21,8 @@ class CommentFeedParseTest {
         assertTrue(first.avatar!!.startsWith("https://yt3.ggpht.com/"))
         assertTrue(first.text.startsWith("“Well you see thermal conductivity"))
         assertEquals(5400, first.likes)
-        assertEquals("6 years ago", first.ago)
+        // Translated to the app language, Indonesian unless changed.
+        assertEquals("6 tahun yang lalu", first.ago)
         assertEquals(20, first.replyCount)
         assertNotNull(first.repliesToken)
         assertTrue(parsed.comments.all { it.avatar != null && it.author.startsWith("@") })

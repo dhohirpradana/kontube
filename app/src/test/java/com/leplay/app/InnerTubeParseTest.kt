@@ -54,10 +54,10 @@ class InnerTubeParseTest {
     @Test fun sharpenYtcChannelAvatar() {
         val raw = "https://yt3.ggpht.com/ytc/AIdro_n1Ribd7LwdP_qKtqWL3ZDfIgv9M1d6g78VwpHGXVR2Ir4=s6"
         val out = sharpenChannelAvatarUrl(raw, 176)
-        assertTrue(out.contains("=s96"))
-        assertTrue(!out.contains("=s176"))
-        val broken = raw.replace("=s6", "=s176")
-        assertTrue(sharpenChannelAvatarUrl(broken, 48).contains("=s96"))
+        assertTrue(out, out.startsWith("https://yt3.googleusercontent.com/ytc/AIdro_n1"))
+        assertTrue(out, out.contains("=s176-"))
+        // Already large enough: kept at the normalized size.
+        assertTrue(sharpenChannelAvatarUrl(raw, 48).contains("=s88-"))
     }
 
     @Test fun searchResults() {
@@ -142,6 +142,21 @@ class InnerTubeParseTest {
                "c4TabbedHeaderRenderer":{"badges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED"}}]}}""",
         )
         assertTrue(InnerTube.parseChannelVerified(header))
+    }
+
+    /** Icon names from real pages; the label next to them is translated. */
+    @Test fun channelVerifiedFromTitleIcon() {
+        fun page(icon: String?, body: String = "{}") = JSONObject(
+            """{"contents":$body,"header":{"pageHeaderRenderer":{"content":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{
+                "text":{"content":"Blender","attachmentRuns":[${
+                if (icon == null) "" else """{"element":{"type":{"imageType":{"image":{"sources":[{"clientResource":{"imageName":"$icon"}}]}}}}}"""
+            }]}}},"metadataRows":[{"metadataParts":[{"text":{"content":"10 subscriber"}}]}]}}}}}""",
+        )
+        assertEquals(true, InnerTube.parseChannelHeader(page("CHECK_CIRCLE_FILLED"))?.verified)
+        assertEquals(true, InnerTube.parseChannelHeader(page("AUDIO_BADGE"))?.verified)
+        val others = """{"ownerBadges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED",
+            "accessibilityData":{"label":"Verified"}}}],"clientResource":{"imageName":"CHECK_CIRCLE_FILLED"}}"""
+        assertEquals(false, InnerTube.parseChannelHeader(page(null, others))?.verified)
     }
 
     @Test fun channelVerifiedFromTitleAccessibilityLabel() {
